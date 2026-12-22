@@ -12,6 +12,9 @@ import java.util.*;
 
 public class Playtest implements ClientModInitializer {
     int tick, stage, index;
+    long requested;
+    boolean preview;
+    net.minecraft.client.player.ClientInput input;
     private void click(Screen screen,int x,int y) {
         var event=new MouseButtonEvent(x,y,new MouseButtonInfo(0,0));
         if(!screen.mouseClicked(event,false)) throw new AssertionError("Missed control");
@@ -68,11 +71,21 @@ public class Playtest implements ClientModInitializer {
                     stage++;
                 } else if(stage==6 && screen==null) {
                     Pixelshop.current=Grade.presets.get("Cold").copy();
-                    Pixelshop.current.resolution=Boolean.getBoolean("pixelshop.largePhotos")?8:4;
-                    Capture.start(mc);
-                    if (!(mc.gui.screen() instanceof Capture)) throw new AssertionError("Capture did not open");
+                    Pixelshop.current.resolution=8;
+                    input=mc.player.input;
+                    requested=System.nanoTime();
+                    Capture.request(mc);
                     stage++;
-                } else if(stage==7 && screen==null) {
+                } else if(stage==7 && screen instanceof Capture && !preview) {
+                    if(System.nanoTime()-requested<5_000_000_000L || mc.player.input==input)
+                        throw new AssertionError("Countdown or input lock");
+                    preview=true;
+                    Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(),image->{
+                        try(image) { image.writeToFile(Path.of("Preview.png")); }
+                        catch(Exception ex) { throw new RuntimeException(ex); }
+                    });
+                } else if(stage==7 && preview && screen==null) {
+                    if(mc.player.input!=input) throw new AssertionError("Input not restored");
                     Pixelshop.current.resolution=32;
                     Capture.start(mc);
                     if (!(mc.gui.screen() instanceof Capture)) throw new AssertionError("32K did not open");
@@ -80,6 +93,11 @@ public class Playtest implements ClientModInitializer {
                 } else if(stage==8 && screen instanceof Capture && !Boolean.getBoolean("pixelshop.largePhotos")) {
                     screen.onClose();
                 } else if(stage==8 && screen==null) {
+                    Pixelshop.current.resolution=4;
+                    mc.gui.setScreen(new Capture(mc,true));
+                    stage++;
+                } else if(stage==9 && screen==null) {
+                    if(mc.player.input!=input) throw new AssertionError("Input not restored");
                     System.out.println("PLAYTEST COMPLETE");
                     mc.stop();
                 }

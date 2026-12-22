@@ -17,9 +17,10 @@ public final class Pixelshop implements ClientModInitializer {
         var edit=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.pixelshop.edit",GLFW.GLFW_KEY_RIGHT_SHIFT,category));
         var photo=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.pixelshop.photo",GLFW.GLFW_KEY_F8,category));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            while (photo.consumeClick()) if (mc.gui.screen()==null && mc.level!=null) Capture.start(mc);
+            while (photo.consumeClick()) if (mc.gui.screen()==null && mc.level!=null) Capture.request(mc);
             while (edit.consumeClick()) if (mc.gui.screen()==null && mc.level!=null)
                 mc.gui.setScreen(new Editor(null));
+            Capture.tick(mc);
         });
         ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> pass.close());
     }

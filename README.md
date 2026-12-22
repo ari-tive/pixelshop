@@ -45,7 +45,7 @@ Each preset starts from neutral and changes only the listed settings in its reci
 
 ## High-resolution screenshots
 
-In a private singleplayer world, choose a resolution along the bottom of the editor, click **Done**, then press **F8**. The photo is saved as a graded PNG in the game's `screenshots` folder without the HUD or held item. **F2** keeps its usual Minecraft behavior. Both pixelshop shortcuts can be changed in Controls.
+In singleplayer or multiplayer, choose a resolution along the bottom of the editor, click **Done**, then press **F8**. The photo is saved as a graded PNG in the game's `screenshots` folder without the HUD or held item. Use **Open file** or **Open folder** in the local chat message after saving. **F2** keeps its usual Minecraft behavior. Both pixelshop shortcuts can be changed in Controls.
 
 | Mode | Image size |
 | --- | ---: |
@@ -53,9 +53,11 @@ In a private singleplayer world, choose a resolution along the bottom of the edi
 | 8K | 7,680 × 4,320 |
 | 32K | 30,720 × 17,280 |
 
-The game pauses while pixelshop renders overlapping tiles. Stay still until the progress screen closes. **Esc** cancels the capture. Keep the window size fixed. The camera crops to a centered 16∶9 frame if the game window has a different shape.
+8K and 32K start with a five-second warning and an estimated duration. Press the photo key again during the countdown to cancel. 4K starts immediately. Movement controls lock while pixelshop renders overlapping tiles. A slightly blurred still of the scene stays visible. **Esc** cancels the capture. Keep the window size fixed. The camera crops to a centered 16∶9 frame if the game window has a different shape.
 
-32K requires at least 1.66 GB of available disk space and can take several minutes. Time depends on the window size and GPU. Animated textures and screen-space effects can create seams. High-resolution capture is disabled on servers and LAN worlds because they cannot be paused by the client. Live grading still works there.
+32K requires at least 1.66 GB of available disk space and can take several minutes. Time depends on the window size and GPU. Animated textures and screen-space effects can create seams.
+
+**On servers and LAN worlds**, choose a safe place and stand still. Only your input is locked. The server keeps running, so you can take damage and moving subjects can appear in multiple tiles. The capture cancels if you take damage or your character moves more than 0.1 blocks. Private singleplayer pauses during capture.
 
 ## Development
 

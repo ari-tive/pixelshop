@@ -6,6 +6,10 @@ import net.minecraft.client.*;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.client.player.ClientInput;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 import java.io.*;
@@ -27,23 +31,66 @@ final class Capture extends Screen {
     private boolean waiting,closed,complete;
     private long lastProgress=start;
     private Matrix4f frozen;
+    private Preview preview;
+    private final LocalPlayer player;
+    private final ClientInput previousInput, lockedInput=new ClientInput();
+    private final boolean online;
+    private Vec3 position;
+    private static long deadline;
+    private static LocalPlayer pending;
+    private static double secondsPerTile=.085;
 
-    static void start(Minecraft mc) {
-        if(mc.getSingleplayerServer()==null || mc.getSingleplayerServer().isPublished()) {
-            mc.gui.hud.setOverlayMessage(Component.literal("High resolution needs a pausable singleplayer world"),false);
+    static void request(Minecraft mc) {
+        if(pending!=null) {
+            pending=null;
+            mc.gui.hud.setOverlayMessage(Component.literal("Photo cancelled"),false);
+        } else if(Pixelshop.current.resolution==4) start(mc);
+        else {
+            pending=mc.player;
+            deadline=System.nanoTime()+5_000_000_000L;
+        }
+    }
+    static void tick(Minecraft mc) {
+        if(pending==null) return;
+        if(pending!=mc.player || mc.gui.screen()!=null || mc.level==null) {
+            pending=null;
+            mc.gui.hud.setOverlayMessage(Component.empty(),false);
             return;
         }
-        try { mc.gui.setScreen(new Capture(mc)); }
+        int remaining=(int)Math.ceil((deadline-System.nanoTime())*1e-9);
+        if(remaining<=0) {
+            pending=null;
+            mc.gui.hud.setOverlayMessage(Component.empty(),false);
+            start(mc);
+            return;
+        }
+        int k=Pixelshop.current.resolution;
+        var target=mc.gameRenderer.mainRenderTarget();
+        int tiles=Math.ceilDiv(k*960,Math.max(1,target.width-2*PAD))*
+            Math.ceilDiv(k*540,Math.max(1,stripHeight(target.height,k*960)));
+        long seconds=Math.max(1,Math.round(tiles*secondsPerTile));
+        mc.gui.hud.setOverlayMessage(Component.literal(k+"K in "+remaining+"s · Movement locks ~"+seconds+"s · Press again to cancel"),false);
+    }
+    private static int stripHeight(int height,int width) {
+        return Math.min(height-2*PAD,Math.max(128,48*1024*1024/(3*width)));
+    }
+
+    static void start(Minecraft mc) {
+        if(mc.player==null || mc.level==null) return;
+        try { mc.gui.setScreen(new Capture(mc,mc.getSingleplayerServer()==null || mc.getSingleplayerServer().isPublished())); }
         catch(IOException ex) { mc.gui.hud.setOverlayMessage(Component.literal("Photo failed: "+ex.getMessage()),false); }
     }
-    private Capture(Minecraft mc) throws IOException {
+    Capture(Minecraft mc,boolean online) throws IOException {
         super(Component.literal("pixelshop"));
+        player=mc.player;
+        previousInput=player.input;
+        this.online=online;
         grade=Pixelshop.current.copy();
         w=grade.resolution*960;
         h=grade.resolution*540;
         var target=mc.gameRenderer.mainRenderTarget();
         fw=target.width; fh=target.height;
-        tw=fw-2*PAD; th=Math.min(fh-2*PAD,Math.max(128,48*1024*1024/(3*w)));
+        tw=fw-2*PAD; th=stripHeight(fh,w);
         if(tw<64 || th<64) throw new IOException("Enlarge the game window");
         cols=Math.ceilDiv(w,tw); rows=Math.ceilDiv(h,th);
         Path dir=Files.createDirectories(mc.gameDirectory.toPath().resolve("screenshots"));
@@ -53,12 +100,13 @@ final class Capture extends Screen {
         temp=file.resolveSibling(file.getFileName()+".part");
         strip=new byte[3*w*th];
         png=new Png(temp,w,h);
+        player.input=lockedInput;
     }
     private int x() { return tile%cols*tw; }
     private int y() { return tile/cols*th; }
 
     Matrix4f project(Matrix4f original) {
-        if(!minecraft.isPaused() || closed) return original;
+        if(preview==null || closed || (!online && !minecraft.isPaused())) return original;
         if(frozen==null) frozen=new Matrix4f(original);
         float scale=Math.max((float)w/fw,(float)h/fh);
         float tx=(float)(w-2*x()+2*PAD)/fw-1;
@@ -69,10 +117,22 @@ final class Capture extends Screen {
         if(!closed && System.nanoTime()-lastProgress>30_000_000_000L) {
             fail("Photo timed out"); return;
         }
-        if (closed || waiting || frozen==null) return;
-        if (!minecraft.isPaused() || target.width!=fw || target.height!=fh) {
+        if (closed) return;
+        if (player!=minecraft.player || target.width!=fw || target.height!=fh) {
             fail("Capture interrupted"); return;
         }
+        if(preview==null) {
+            Pixelshop.pass.apply(target,grade,0,0,1,1);
+            preview=new Preview(target);
+            position=player.position();
+        }
+        if(online && (position.distanceToSqr(player.position())>.01 || player.hurtTime>0)) {
+            fail("Photo cancelled: you moved or took damage"); return;
+        }
+        if (!waiting && frozen!=null) readTile(target);
+        preview.show(target);
+    }
+    private void readTile(RenderTarget target) {
         int x=x(), y=y();
         Pixelshop.pass.apply(target,grade,(float)(x-PAD)/w,1f-(float)(y-PAD+fh)/h,(float)fw/w,(float)fh/h);
         waiting=true;
@@ -98,7 +158,11 @@ final class Capture extends Screen {
                 if (closed) return;
                 lastProgress=System.nanoTime();
                 waiting=false;
-                if (++tile==cols*rows) { complete=true; onClose(); }
+                if (++tile==cols*rows) {
+                    secondsPerTile=(System.nanoTime()-start)*1e-9/tile;
+                    complete=true;
+                    onClose();
+                }
             });
         } catch(Exception ex) { minecraft.execute(()->fail("Photo failed: "+ex.getMessage())); }
     }
@@ -108,12 +172,17 @@ final class Capture extends Screen {
     @Override public void removed() {
         if(closed) return;
         closed=true;
+        if(player.input==lockedInput) player.input=previousInput;
+        if(preview!=null) preview.close();
         writer.execute(()->{
             try {
                 png.close();
                 if(complete) {
                     Files.move(temp,file);
-                    minecraft.execute(()->minecraft.gui.hud.setOverlayMessage(Component.literal("Saved "+file.getFileName()),false));
+                    minecraft.execute(()->{
+                        if(minecraft.player==player) player.sendSystemMessage(Component.literal("Saved "+file.getFileName()+" ")
+                            .append(link("Open file",file)).append(" ").append(link("Open folder",file.getParent())));
+                    });
                 } else Files.deleteIfExists(temp);
             } catch(IOException ex) {
                 minecraft.execute(()->minecraft.gui.hud.setOverlayMessage(Component.literal("Could not save photo"),false));
@@ -121,16 +190,21 @@ final class Capture extends Screen {
         });
         writer.shutdown();
     }
-    @Override public boolean isPauseScreen() { return true; }
+    private static Component link(String name,Path path) {
+        return Component.literal("["+name+"]").withStyle(style->style.withColor(0x83bcff)
+            .withUnderlined(true).withClickEvent(new ClickEvent.OpenFile(path.toAbsolutePath())));
+    }
+    @Override public boolean isPauseScreen() { return !online; }
     @Override public void extractBackground(GuiGraphicsExtractor g,int x,int y,float t) {}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int x,int y,float t) {
-        int cx=width/2,cy=height/2,total=cols*rows;
-        g.fill(0,0,width,height,0xff191b20);
+        int cx=width/2,cy=height-65,total=cols*rows;
+        g.fill(cx-121,cy-45,cx+121,cy+31,0xb5191b20);
         g.centeredText(font,Component.literal("pixelshop   /   "+grade.resolution+"K"),cx,cy-37,0xff83bcff);
         String eta=tile<2?"Estimating time":("About "+(long)Math.ceil((System.nanoTime()-start)*1e-9*(total-tile)/tile)+" s left");
-        g.centeredText(font,Component.literal("Stay still   ·   "+eta),cx,cy-15,0xffffffff);
+        g.centeredText(font,Component.literal("Movement locked   ·   "+eta),cx,cy-15,0xffffffff);
         g.fill(cx-100,cy,cx+100,cy+3,0xff414652);
         g.fill(cx-100,cy,cx-100+tile*200/total,cy+3,0xff83bcff);
         g.centeredText(font,Component.literal(tile+" / "+total+" tiles   ·   Esc to cancel"),cx,cy+13,0xffb0bbcc);
+        if(online) g.centeredText(font,Component.literal("Server is live · You can still take damage"),cx,cy-60,0xffffc57a);
     }
 }
