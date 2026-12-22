@@ -104,9 +104,9 @@ final class Capture extends Screen {
         tw=fw-2*PAD; th=stripHeight(fh,w);
         if(tw<64 || th<64) throw new IOException("Enlarge the game window");
         cols=Math.ceilDiv(w,tw); rows=Math.ceilDiv(h,th);
-        Path dir=Files.createDirectories(mc.gameDirectory.toPath().resolve("screenshots"));
+        Path dir=Files.createDirectories(PhotoStorage.directory(grade.options));
         boolean keep=grade.options.pro() && grade.options.original;
-        if(Files.getFileStore(dir).getUsableSpace()<(keep?6L:3L)*w*h+67108864L) throw new IOException("Insufficient disk space");
+        PhotoStorage.check(Files.getFileStore(dir),dir);
         String stamp=LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH.mm.ss.SSS"));
         file=dir.resolve("pixelshop_"+stamp+"_"+w+"x"+h+".png");
         temp=file.resolveSibling(file.getFileName()+".part");

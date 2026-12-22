@@ -115,6 +115,39 @@ public class Playtest implements ClientModInitializer {
                     create.setAccessible(true);
                     stage++;
                     create.invoke(screen);
+                } else if(stage==2 && Boolean.getBoolean("pixelshop.storage") && mc.level!=null && (screen==null || index>0)) {
+                    if(index==0) {
+                        var g=new Grade();
+                        g.resolution=32;
+                        var folder=Files.createTempDirectory(mc.gameDirectory.toPath().toAbsolutePath().normalize(),"Photo test ");
+                        PhotoStorage.select(g.options,folder.toString());
+                        g.save();
+                        Pixelshop.current=Grade.load();
+                        if(!PhotoStorage.directory(Pixelshop.current.options).equals(folder)) throw new AssertionError("Folder persistence");
+                        System.out.println("STORAGE free "+Files.getFileStore(folder).getUsableSpace()+" folder "+folder);
+                        Feedback.last=null;
+                        Screenshot.grab(mc,false);
+                        index++;
+                    } else if(index==1 && Feedback.last!=null) {
+                        if(!Feedback.last.getParent().equals(PhotoStorage.directory(Pixelshop.current.options))) throw new AssertionError("F2 path");
+                        System.out.println("STORAGE F2 passed");
+                        Feedback.last=null;
+                        Capture.request(mc);
+                        index++;
+                    } else if(index==2 && screen instanceof Capture) {
+                        index++;
+                    } else if(index==3 && screen==null && Feedback.last!=null) {
+                        var dir=PhotoStorage.directory(Pixelshop.current.options);
+                        if(!Feedback.last.getParent().equals(dir) || Photos.list(dir).size()!=2) throw new AssertionError("F8 path");
+                        var photo=Photos.list(dir).getFirst();
+                        var picture=Photos.read(photo);
+                        if(picture.width()!=30720 || picture.height()!=17280 || Feedback.read(photo.path()).isEmpty())
+                            throw new AssertionError("32K dimensions or sidecar");
+                        System.out.println("STORAGE 32K passed "+Files.size(photo.path())+" bytes");
+                        Pixelshop.current.options.screenshotFolder="";
+                        Pixelshop.current.save();
+                        mc.stop();
+                    }
                 } else if(stage==2 && auditing && !guiDone && mc.level!=null && (screen==null || checks>0)) {
                     guiChecks.tick(mc,key->click(screen,key));
                     if(++checks==14) {guiDone=true;checks=0;}

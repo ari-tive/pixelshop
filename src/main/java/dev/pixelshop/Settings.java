@@ -96,6 +96,10 @@ final class Settings {
                 Action action=items.get(i);
                 String label=action.label;
                 int y=panel+47+(i-offset)*35;
+                if(action.run==null) {
+                    ui.text(label,x+6,y+16,11,style.sub,false,0);
+                    continue;
+                }
                 Range range=numbers.get(i);
                 boolean hot=parent.region("option"+i,x,y,w-22,33,()->{
                     if(range!=null && parent.my>=y+19) { parent.checkpoint(); drag=range;move(parent.mx); }
@@ -178,11 +182,25 @@ final class Settings {
             case "Settings" -> {
                 if(parent.photo!=null) tab("Photo edit");
                 else if(!Options.LITE) toggle("Professional mode",o.pro(),()->o.professional=!o.professional);
+                if(parent.photo==null) tab("Screenshot folder");
                 toggle("Screenshot flicker",o.flicker,()->o.flicker=!o.flicker);
                 toggle("Screenshot details",o.details,()->o.details=!o.details);
                 tab("Details and position");
                 toggle("Low-end mode",o.performance,()->o.performance=!o.performance);
 
+            }
+            case "Screenshot folder" -> {
+                add("Choose folder…",()->attempt(()->{
+                    if(PhotoStorage.choose(o)) message="Click Done to save";
+                }));
+                add("Open current folder",()->attempt(()->{
+                    var path=java.nio.file.Files.createDirectories(PhotoStorage.directory(o));
+                    net.minecraft.util.Util.getPlatform().openPath(path);
+                }));
+                add("Restore Minecraft default",()->{o.screenshotFolder="";message="Click Done to save";});
+                String path=PhotoStorage.directory(o).toAbsolutePath().normalize().toString();
+                for(int i=0;i<path.length();i+=28)
+                    add(path.substring(i,Math.min(i+28,path.length())),null);
             }
             case "Details and position" -> {
                 add("Position   "+Options.corners[o.corner],()->o.corner=(o.corner+1)%4);

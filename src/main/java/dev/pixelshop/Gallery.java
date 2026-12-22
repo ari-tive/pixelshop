@@ -131,7 +131,7 @@ final class Gallery extends Screen {
     private void refresh(Path path) {
         error="";
         try {
-            files=Photos.list(minecraft.gameDirectory.toPath().resolve("screenshots"));
+            files=Photos.list(PhotoStorage.directory(Pixelshop.current.options));
             var o=Pixelshop.current.options;
             if(!filter.equals("All")) files.removeIf(p->filter.equals("Favorites")?!o.favorites.contains(p.name()):!filter.equals(o.albums.get(p.name())));
         } catch(IOException e) { files=List.of(); error="Could not read screenshots folder"; }

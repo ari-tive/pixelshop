@@ -2,7 +2,7 @@
 
 Color grading and high-resolution screenshots for Minecraft Java Edition **26.2** on **Fabric**.
 
-**Version 1 · Beta 3 development** includes 12 [presets](src/main/resources/assets/pixelshop/presets.json), live color grading and 160 adjustable values. The HUD hides while editing and returns when you close the editor.
+**Version 1 · Beta 4 development** includes 12 [presets](src/main/resources/assets/pixelshop/presets.json), live color grading and 160 adjustable values. The HUD hides while editing and returns when you close the editor.
 
 Builds include two alternatives with the same mod ID. Install only one. **pixelshop Lite** exposes Light, Color, Photo filter and Effects, built-in looks and the gallery. It skips editor blur, refreshes the open histogram every two seconds and uses `pixelshop-lite.json`. Full starts in Normal mode. Open **Settings → Professional mode** to reveal advanced controls. Use Back and Done to save.
 
@@ -80,7 +80,9 @@ Each preset starts from neutral and changes only the listed settings in its reci
 
 ## High-resolution screenshots
 
-In singleplayer or multiplayer, choose a resolution along the bottom of the editor, click **Done**, then press **F8**. The photo is saved as a graded PNG in the game's `screenshots` folder without the HUD or held item. Use **Open file** or **Open folder** in the local chat message after saving. **F2** keeps its usual Minecraft behavior. Both pixelshop shortcuts can be changed in Controls.
+In singleplayer or multiplayer, choose a resolution along the bottom of the editor, click **Done**, then press **F8**. The photo is saved as a graded PNG without the HUD or held item. Use **Open file** or **Open folder** in the local chat message after saving. **F2** takes a normal Minecraft screenshot. Both pixelshop shortcuts can be changed in Controls.
+
+In either edition, open **Right Shift → Settings → Screenshot folder → Choose folder**. Select an existing writable folder, then click **Done**. Standard F2 screenshots, F8 photos, their metadata and the gallery use that exact directory. Choose a dedicated folder because the gallery lists all PNGs there. Switching folders leaves existing files in place. **Restore Minecraft default** returns to the instance's `screenshots` folder.
 
 | Mode | Image size |
 | --- | ---: |
@@ -90,13 +92,13 @@ In singleplayer or multiplayer, choose a resolution along the bottom of the edit
 
 8K and 32K start with a five-second warning and an estimated duration. Press the photo key again during the countdown to cancel. 4K starts immediately. Movement controls lock while pixelshop renders overlapping tiles. A slightly blurred still of the scene stays visible. **Esc** cancels the capture. Keep the window size fixed. The camera crops to a centered 16∶9 frame if the game window has a different shape.
 
-32K requires at least 1.66 GB of available disk space and can take several minutes. Time depends on the window size and GPU. Animated textures and screen-space effects can create seams.
+32K can take several minutes. PNG size depends on the scene. The writer checks the destination drive before starting and every 4 MiB of compressed output, stopping if available space falls below 128 MiB. Allow extra space for bursts and ungraded copies. Time depends on window size and GPU. Animated textures and screen-space effects can create seams.
 
 **On servers and LAN worlds**, choose a safe place and stand still. Only your input is locked. The server keeps running, so you can take damage and moving subjects can appear in multiple tiles. The capture cancels if you take damage or your character moves more than 0.1 blocks. Private singleplayer pauses during capture.
 
 ## Screenshot gallery
 
-Press **Right Shift → Screenshots** to browse PNGs from the current instance's `screenshots` folder, including regular F2 screenshots. You can also reach the gallery through **Mod Menu → pixelshop → Configure → Screenshots**.
+Press **Right Shift → Screenshots** to browse PNGs from the selected folder, including regular F2 screenshots. You can also reach the gallery through **Mod Menu → pixelshop → Configure → Screenshots**.
 
 - Select a file or use the left and right arrows. **View** opens a larger preview. Click it or press **Esc** to return.
 - **Rename** changes the file name. Enter a name and press **Save**. Existing files cannot be overwritten.
@@ -113,6 +115,10 @@ Add `-Pstudio` to exercise theme switching, color controls and preset selection.
 
 Use `-Pplaytest -Paudit` for Full or `-Pplaytest -PliteAudit` for Lite. These runs create disposable files and a world in the development instance. They compare GPU output for individual controls, exercise the gallery and check settings in-game. Look for AUDIT results and completion markers in the client log.
 
+### Beta 4 storage test
+
+Run `./gradlew runClient -Pplaytest -Pstorage` in a disposable development instance to exercise folder persistence, F2, a full 32K F8 capture and the gallery reader. The test sets a temporary folder programmatically. On the test machine, the 30,720 × 17,280 PNG finished with 1.52 GB initially free and occupied 23 MB. Compression varies by scene.
+
 ### Beta 3 test coverage
 
 The Fabric 26.2 development client ran on Intel UHD Graphics. Full passed 197 GPU image comparisons and Lite passed 42. Each test compares pixels before and after changing a setting on a generated chart. Dependent controls have their prerequisite enabled. Neutral must preserve the input. The other cases must change it. These checks catch inactive controls but do not measure artistic accuracy or frame rate.
@@ -125,6 +131,6 @@ The Fabric 26.2 development client ran on Intel UHD Graphics. Full passed 197 GP
 | Files and capture | Both editions saved 4K and 8K PNGs, preserved input restoration, tested all four themes and corners, renamed and deleted test images and processed a synthetic 35 MP streaming export. |
 | Full-only checks | Preset files, singleplayer profile transitions, sampling, pins, search, numeric entry, crop, rotation, mirroring, resize, timer, burst, ungraded copies, transparency, PNG, JPEG and WebP passed on this machine. |
 
-The 32K disk-space guard activated. A complete 32K capture, multiplayer, third-party HUDs, desktop clipboard transfer and every shortcut, album and overwrite workflow remain unverified.
+Beta 3 blocked the 32K capture on disk space. The Beta 4 storage test above covers the replacement check. Multiplayer, third-party HUDs, desktop clipboard transfer and some shortcut, album and overwrite workflows remain unverified.
 
 Use `-Pplaytest -Ppanels` to click through the combined Adjustments list, scroll, move and resize the inspector, and switch back to Normal mode. Use `-Pplaytest -PguiChecks` to compare HUD and custom screen captures with Include GUI off and on.

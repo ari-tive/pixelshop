@@ -9,7 +9,7 @@ final class Export {
         var path=entry.path();
         if(!entry.name().startsWith("pixelshop_") || w>30720 || h>30720) throw new IOException("Large export requires a pixelshop capture");
         var dest=path.resolveSibling(entry.stem()+"-details-"+System.currentTimeMillis()+".png");
-        if(Files.getFileStore(path).getUsableSpace()<3L*w*h+67108864) throw new IOException("Insufficient disk space");
+        PhotoStorage.check(Files.getFileStore(path),path);
         int scale=Math.max(1,Math.ceilDiv(w,6000));
         var card=Feedback.bitmap(w/scale,Math.max(1,h/scale),Feedback.read(path),g);
         if(card==null) throw new IOException("No visible details");

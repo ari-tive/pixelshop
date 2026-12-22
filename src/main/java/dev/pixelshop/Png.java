@@ -11,8 +11,14 @@ final class Png implements AutoCloseable {
     private final byte[] buffer=new byte[65536];
     private final int stride;
     private int remaining;
+    private final Path path;
+    private final FileStore store;
+    private int sinceCheck;
 
     Png(Path path,int width,int height) throws IOException {
+        this.path=path;
+        store=Files.getFileStore(path.toAbsolutePath().getParent());
+        PhotoStorage.check(store,path);
         stride=width*3;
         remaining=height;
         out=new DataOutputStream(new BufferedOutputStream(Files.newOutputStream(path)));
@@ -23,6 +29,11 @@ final class Png implements AutoCloseable {
         } catch(IOException ex) { close(); throw ex; }
     }
     private void chunk(String type,byte[] bytes,int size) throws IOException {
+        sinceCheck+=size+12;
+        if(sinceCheck>=4*1024*1024) {
+            PhotoStorage.check(store,path);
+            sinceCheck=0;
+        }
         CRC32 crc=new CRC32();
         out.writeInt(size);
         out.writeBytes(type);

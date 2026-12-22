@@ -11,7 +11,7 @@ final class Options {
     int panelWidth,inset;
     int corner=1,seconds=5,flash=45,scale=100,opacity=100,accent,grid,timer,burst=1,ratio,customWidth,customHeight;
     int quality=94,format,waterCorner=2,transition=2;
-    String watermark="",logo="";
+    String watermark="",logo="",screenshotFolder="";
     boolean original,transparent,profiles,showFps;
     Set<String> hidden=new HashSet<>(List.of("Temperature","Saturation","Yaw","Biome"));
     Set<Integer> pins=new LinkedHashSet<>();
@@ -20,6 +20,7 @@ final class Options {
     boolean pro() { return !LITE && professional; }
     boolean fast() { return performance || LITE; }
     void normalize() {
+        screenshotFolder=PhotoStorage.normalize(screenshotFolder);
         corner=Math.clamp(corner,0,3); waterCorner=Math.clamp(waterCorner,0,3);
         ratio=Math.clamp(ratio,0,5); format=Math.clamp(format,0,2);
         grid=Math.clamp(grid,0,3); scale=Math.clamp(scale,70,150);
