@@ -15,7 +15,9 @@ public final class Pixelshop implements ClientModInitializer {
         current=Grade.load();
         var category=KeyMapping.Category.register(Identifier.fromNamespaceAndPath("pixelshop","controls"));
         var edit=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.pixelshop.edit",GLFW.GLFW_KEY_RIGHT_SHIFT,category));
+        var photo=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.pixelshop.photo",GLFW.GLFW_KEY_F8,category));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            while (photo.consumeClick()) if (mc.gui.screen()==null && mc.level!=null) Capture.start(mc);
             while (edit.consumeClick()) if (mc.gui.screen()==null && mc.level!=null)
                 mc.gui.setScreen(new Editor(null));
         });
@@ -23,6 +25,13 @@ public final class Pixelshop implements ClientModInitializer {
     }
     public static void render() {
         var mc=Minecraft.getInstance();
-        if (!compare && mc.level!=null) pass.apply(mc.gameRenderer.mainRenderTarget(),current,0,0,1,1);
+        if(mc.gui.screen() instanceof Capture capture) capture.capture(mc.gameRenderer.mainRenderTarget());
+        else if (!compare && mc.level!=null) pass.apply(mc.gameRenderer.mainRenderTarget(),current,0,0,1,1);
+    }
+    public static boolean capturing() {
+        return Minecraft.getInstance().gui.screen() instanceof Capture;
+    }
+    public static org.joml.Matrix4f project(org.joml.Matrix4f projection) {
+        return Minecraft.getInstance().gui.screen() instanceof Capture capture ? capture.project(projection) : projection;
     }
 }

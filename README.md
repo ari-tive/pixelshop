@@ -32,9 +32,9 @@ Each preset starts from neutral and changes only the listed settings in its reci
 | Light and weather | Cold, Golden Hour, Dusk, Clear Day |
 | Stylized color | Teal & Orange, Faded Film, Forest, Soft Pastel |
 
-## Planned screenshot controls
+## High-resolution screenshots
 
-Choose a resolution in **Capture**, save the grade and press **F8**. The planned output is a PNG in the game's `screenshots` folder with the current grade applied. **F2** keeps its usual Minecraft behavior.
+In a private singleplayer world, choose a resolution along the bottom of the editor, click **Done**, then press **F8**. The photo is saved as a graded PNG in the game's `screenshots` folder without the HUD or held item. **F2** keeps its usual Minecraft behavior. Both pixelshop shortcuts can be changed in Controls.
 
 | Mode | Image size |
 | --- | ---: |
@@ -42,4 +42,10 @@ Choose a resolution in **Capture**, save the grade and press **F8**. The planned
 | 8K | 7,680 × 4,320 |
 | 32K | 30,720 × 17,280 |
 
-For longer captures, wait for the camera lock to release before moving. **Esc** cancels the capture. On multiplayer servers, other players and mobs can keep moving while the camera is locked.
+The game pauses while pixelshop renders overlapping tiles. Stay still until the progress screen closes. **Esc** cancels the capture. Keep the window size fixed. The camera crops to a centered 16∶9 frame if the game window has a different shape.
+
+32K requires at least 1.66 GB of available disk space and can take several minutes. Time depends on the window size and GPU. Animated textures and screen-space effects can create seams. High-resolution capture is disabled on servers and LAN worlds because they cannot be paused by the client. Live grading still works there.
+
+## Development
+
+Run `./gradlew runClient` for a development instance. Use `./gradlew runClient -Pplaytest` only in a disposable development instance. This creates a world, writes test screenshots and changes the development instance's settings. The playtest entrypoint is excluded from normal builds.

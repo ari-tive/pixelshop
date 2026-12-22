@@ -100,6 +100,11 @@ final class Editor extends Screen {
             if (row>bottom) text("v",width-8,bottom-9,BLUE);
         }
         button(5,height-20,60,"Compare",Pixelshop.compare,()->Pixelshop.compare=true);
+        int col=70;
+        for(int k:new int[]{4,8,32}) {
+            button(col,height-20,32,k+"K",grade().resolution==k,()->grade().resolution=k);
+            col+=34;
+        }
         button(width-112,height-20,53,"Cancel",false,this::onClose);
         button(width-56,height-20,51,"Done",true,this::done);
         if (minecraft.level==null) text("Join a world to preview",6,32,DIM);

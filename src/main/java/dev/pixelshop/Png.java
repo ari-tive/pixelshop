@@ -1,0 +1,57 @@
+package dev.pixelshop;
+
+import java.io.*;
+import java.nio.ByteBuffer;
+import java.nio.file.*;
+import java.util.zip.*;
+
+final class Png implements AutoCloseable {
+    private final DataOutputStream out;
+    private final Deflater deflater=new Deflater(1);
+    private final byte[] buffer=new byte[65536];
+    private final int stride;
+    private int remaining;
+
+    Png(Path path,int width,int height) throws IOException {
+        stride=width*3;
+        remaining=height;
+        out=new DataOutputStream(new BufferedOutputStream(Files.newOutputStream(path)));
+        try {
+            out.writeLong(0x89504e470d0a1a0aL);
+            byte[] header=ByteBuffer.allocate(13).putInt(width).putInt(height).put((byte)8).put((byte)2).array();
+            chunk("IHDR",header,13);
+        } catch(IOException ex) { close(); throw ex; }
+    }
+    private void chunk(String type,byte[] bytes,int size) throws IOException {
+        CRC32 crc=new CRC32();
+        out.writeInt(size);
+        out.writeBytes(type);
+        for(int i=0;i<4;i++) crc.update(type.charAt(i));
+        out.write(bytes,0,size);
+        crc.update(bytes,0,size);
+        out.writeInt((int)crc.getValue());
+    }
+    private void flushBlock() throws IOException {
+        int n=deflater.deflate(buffer);
+        if(n>0) chunk("IDAT",buffer,n);
+    }
+    void rows(byte[] rgb,int count) throws IOException {
+        if (count>remaining) throw new IOException("Too many rows");
+        byte[] scanline=new byte[stride+1];
+        scanline[0]=1;
+        for(int row=0;row<count;row++) {
+            int start=row*stride;
+            for(int x=0;x<stride;x++)
+                scanline[x+1]=(byte)(rgb[start+x]-(x<3?0:rgb[start+x-3]));
+            deflater.setInput(scanline);
+            while(!deflater.needsInput()) flushBlock();
+        }
+        remaining-=count;
+        if(remaining==0) {
+            deflater.finish();
+            while(!deflater.finished()) flushBlock();
+            chunk("IEND",buffer,0);
+        }
+    }
+    public void close() throws IOException { deflater.end(); out.close(); }
+}
