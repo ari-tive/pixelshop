@@ -12,6 +12,9 @@ import java.util.*;
 
 public class Playtest implements ClientModInitializer {
     int tick, stage, index,checks;
+    int bursts;
+    long timerStart;
+    final PanelAudit panels=new PanelAudit();
     final RenderAudit audit=new RenderAudit();
     final InteractionAudit interactions=new InteractionAudit();
     boolean interacted;
@@ -80,6 +83,11 @@ public class Playtest implements ClientModInitializer {
                 if(tick%10!=0) return;
                 if (stage==0 && screen!=null && screen.getClass().getSimpleName().equals("AccessibilityOnboardingScreen")) {
                     mc.gui.setScreen(new TitleScreen());
+                } else if(Boolean.getBoolean("pixelshop.panels") && screen instanceof TitleScreen) {
+                    Pixelshop.current=new Grade();
+                    mc.gui.setScreen(new Editor(null));
+                } else if(Boolean.getBoolean("pixelshop.panels") && screen instanceof Editor editor) {
+                    if(panels.tick(editor,key->click(editor,key))) mc.stop();
                 } else if(Boolean.getBoolean("pixelshop.liteCheck") && screen instanceof TitleScreen) {
                     if(!Options.LITE || Pixelshop.current.options.pro()) throw new AssertionError("Lite edition");
                     mc.gui.setScreen(new Editor(null));
@@ -163,7 +171,7 @@ public class Playtest implements ClientModInitializer {
                             uiDone=true;checks=0;
                         }
                     }
-                } else if(stage==2 && auditing && !interacted && mc.level!=null) {
+                } else if(stage==2 && auditing && uiDone && !interacted && mc.level!=null) {
                     interacted=interactions.tick(mc,screen,key->click(screen,key));
                     if(interacted) System.out.println("AUDIT interactions complete");
                 } else if (stage==2 && mc.level!=null && (Boolean.getBoolean("pixelshop.features") || extended) && (screen==null || index>0)) {
@@ -194,7 +202,7 @@ public class Playtest implements ClientModInitializer {
                         var g=Pixelshop.current;
                         g.fx[8]=30; g.fx[9]=30; g.fx[15]=15;
                     } else if(index==11) {
-                        Feedback.last=null;
+                        Feedback.start=0; Feedback.last=null;
                         Screenshot.grab(mc,false);
                     } else if(index>=15 && index<60 && Feedback.last==null) {
                         // Wait for the vanilla writer to finish before selecting the new file.
@@ -217,25 +225,32 @@ public class Playtest implements ClientModInitializer {
                         renamedEntry.rename(entry.stem());
                         Feedback.start=0;
                         index=60;
+                        Pixelshop.current.options.timer=1;
+                        Pixelshop.current.options.burst=2;
+                        timerStart=System.nanoTime();
                         Capture.request(mc);
                     } else if(index>17 && screen==null && Feedback.start!=0) {
                         if(!Feedback.lines.get("Resolution").startsWith("1280")) throw new AssertionError("F8 details");
                         var entry=Photos.list(Feedback.last.getParent()).stream().filter(p->p.path().equals(Feedback.last)).findFirst().orElseThrow();
                         var side=Feedback.side(entry.path());
                         if(!Files.exists(side) || !Files.exists(entry.path().resolveSibling(entry.stem()+"-processed.jpg"))) throw new AssertionError("Capture output");
+                        if(System.nanoTime()-timerStart<1_000_000_000L) throw new AssertionError("Timer too early");
+                        if(!Files.exists(entry.path().resolveSibling(entry.stem().replace("1280x720","original")+".png"))) throw new AssertionError("Missing ungraded version");
+                        if(++bursts<2) {Feedback.start=0;return;}
+                        System.out.println("AUDIT F2 all themes, timer, burst, original and processed copies passed");
                         var gallery=new Gallery(null);
                         mc.gui.setScreen(new Editor(gallery,entry));
                     } else if(index>17 && screen instanceof Editor ed && ed.photo!=null && ed.photo.target!=null) {
                         if(!ed.photo.busy) {
-                            if(ed.photo.rotation==0) {ed.photo.rotation=1;ed.photo.dirty=true;}
+                            if(ed.photo.rotation==0) {ed.photo.rotation=1;ed.photo.flip=true;ed.photo.crop=10;ed.photo.size=50;ed.photo.dirty=true;}
                             else ed.photo.save(false);
                         }
                     } else if(index>17 && screen instanceof Gallery gallery && gallery.ready()) {
                         var latest=Photos.list(Feedback.last.getParent()).getFirst();
-                        if(!latest.stem().contains("-edit-") || Photos.read(latest).width()!=720) throw new AssertionError("Photo rotation");
+                        if(!latest.stem().contains("-edit-") || Photos.read(latest).width()!=288 || Photos.read(latest).height()!=512) throw new AssertionError("Photo rotation");
                         System.out.println("FEATURES COMPLETE");
                         mc.stop();
-                    } else if(index>110) throw new AssertionError("Capture stalled");
+                    } else if(index>140) throw new AssertionError("Capture stalled");
                     index++;
                 } else if (stage==2 && mc.level!=null && (screen==null || index>0) && Boolean.getBoolean("pixelshop.guiChecks")) {
                     index++;

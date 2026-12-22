@@ -113,4 +113,18 @@ Add `-Pstudio` to exercise theme switching, color controls and preset selection.
 
 Use `-Pplaytest -Paudit` for Full or `-Pplaytest -PliteAudit` for Lite. These runs create disposable files and a world in the development instance. They compare GPU output for individual controls, exercise the gallery and check settings in-game. Look for AUDIT results and completion markers in the client log.
 
-Use `-Pplaytest -PguiChecks` to compare HUD and custom screen captures with Include GUI off and on.
+### Beta 3 test coverage
+
+The Fabric 26.2 development client ran on Intel UHD Graphics. Full passed 197 GPU image comparisons and Lite passed 42. Each test compares pixels before and after changing a setting on a generated chart. Dependent controls have their prerequisite enabled. Neutral must preserve the input. The other cases must change it. These checks catch inactive controls but do not measure artistic accuracy or frame rate.
+
+| Test | Result |
+| --- | --- |
+| Full rendering | All 160 base controls, 12 presets, three bundled LUTs, one imported cube and 21 professional effects or controls passed. Depth blur and focus need a depth-bearing scene for visual evaluation. |
+| Lite rendering | All 30 exposed controls and 12 presets passed. |
+| Interface | All 21 Full sections opened. Both editions expanded and populated the low-end histogram. Include GUI applied to the game HUD and a custom screen while editor controls kept their colors. |
+| Files and capture | Both editions saved 4K and 8K PNGs, preserved input restoration, tested all four themes and corners, renamed and deleted test images and processed a synthetic 35 MP streaming export. |
+| Full-only checks | Preset files, singleplayer profile transitions, sampling, pins, search, numeric entry, crop, rotation, mirroring, resize, timer, burst, ungraded copies, transparency, PNG, JPEG and WebP passed on this machine. |
+
+The 32K disk-space guard activated. A complete 32K capture, multiplayer, third-party HUDs, desktop clipboard transfer and every shortcut, album and overwrite workflow remain unverified.
+
+Use `-Pplaytest -Ppanels` to click through the combined Adjustments list, scroll, move and resize the inspector, and switch back to Normal mode. Use `-Pplaytest -PguiChecks` to compare HUD and custom screen captures with Include GUI off and on.

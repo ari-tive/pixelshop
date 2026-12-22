@@ -81,7 +81,7 @@ final class Editor extends Screen {
     Settings settings;
     void settings(String tab) {
         focused=-1;
-        if(settings!=null && tab.equals("Settings")) settings=null;
+        if(settings!=null && settings.page.equals("Settings") && tab.equals("Settings")) settings=null;
         else settings=new Settings(this,tab);
         dirty=true;
     }
