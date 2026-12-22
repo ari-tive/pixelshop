@@ -69,6 +69,23 @@ final class Grade {
                 add("Channels",out+" from "+in,-200,200,out.equals(in)?100:0);
         for (String band : List.of("Reds","Yellows","Greens","Cyans","Blues","Magentas","Whites","Neutrals","Blacks"))
             signed("Selective",band+" Cyan",band+" Magenta",band+" Yellow",band+" Black");
+        add("Mapping","Mono Mix",0,100,0);
+        for(String band : List.of("Red","Yellow","Green","Cyan","Blue","Magenta"))
+            signed("Mapping",band+" Gray");
+        add("Mapping","Gradient Mix",0,100,0);
+        for(String end : List.of("Start","End"))
+            for(String channel : List.of("Red","Green","Blue"))
+                add("Mapping",end+" "+channel,0,255,end.equals("Start")?0:255);
+        add("Mapping","Colorize Hue",0,360,0);
+        add("Mapping","Colorize Strength",0,100,0);
+        add("Selective","Relative",0,1,0);
+        add("Effects","Grain Size",1,8,1);
+        add("Effects","Midpoint",0,100,50);
+        add("Effects","Feather",1,100,100);
+        add("Mixer","Point Hue",0,360,0);
+        add("Mixer","Point Range",1,180,30);
+        signed("Mixer","Point Shift","Point Chroma");
+        if(controls.size()!=160) throw new IllegalStateException("Unexpected shader parameter count");
         try (var stream = Grade.class.getResourceAsStream("/assets/pixelshop/presets.json")) {
             var root = JsonParser.parseReader(new InputStreamReader(Objects.requireNonNull(stream))).getAsJsonObject();
             root.getAsJsonObject("presets").entrySet().forEach(e -> {

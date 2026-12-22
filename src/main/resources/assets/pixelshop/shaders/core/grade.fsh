@@ -2,7 +2,7 @@
 
 uniform sampler2D Scene;
 layout(std140) uniform Settings {
-    vec4 controls[34];
+    vec4 controls[40];
     vec4 region;
 };
 in vec2 texCoord;
@@ -23,7 +23,8 @@ float curve(float x, int i) {
     return x + dot(d, max(vec3(0.),1.-abs(x*4.-vec3(1.,2.,3.))));
 }
 vec3 selective(vec3 c, int i, float w) {
-    return (triple(i)+v(i+3))*.005*w;
+    vec3 shift=(triple(i)+v(i+3))*.005*w;
+    return v(152)>0. ? shift*(1.-clamp(c,0.,1.)) : shift;
 }
 vec3 grade(vec3 c) {
     vec2 px = 1./vec2(textureSize(Scene,0));
@@ -59,11 +60,19 @@ vec3 grade(vec3 c) {
             total+=w;
         }
         adj/=max(total,.001);
+        float point=1.-smoothstep(0.,v(157),abs(fract(hue-v(156)/360.+.5)-.5)*360.);
+        adj.xy+=point*vec2(v(158),v(159));
         vec3 rgb=spectrum(hue+(v(12)+adj.x*.45)/360.);
         c=lo+chroma*rgb;
         c+=(c-luma(c))*adj.y*.01+adj.z*.005*chroma;
     }
     c+=v(13)*.005;
+    if(v(136)>0.) {
+        vec3 prim=max(vec3(0.),c-max(c.gbr,c.brg));
+        vec3 sec=max(vec3(0.),min(c,c.gbr)-c.brg);
+        float gray=luma(c)+.01*(dot(prim,vec3(v(137),v(139),v(141)))+dot(sec,vec3(v(138),v(140),v(142))));
+        c=mix(c,vec3(gray),v(136)*.01);
+    }
     c=mix(vec3(luma(c)),c,v(11)*.01*(1.+v(10)*.01*(1.-clamp(chroma,0.,1.))));
     y=luma(c)+v(31)*.003;
     float spread=.10+v(32)*.003;
@@ -81,12 +90,17 @@ vec3 grade(vec3 c) {
     c-=selective(c,100,primary.r)+selective(c,104,secondary.r)+selective(c,108,primary.g)
        +selective(c,112,secondary.g)+selective(c,116,primary.b)+selective(c,120,secondary.b)
        +selective(c,124,y*y)+selective(c,128,4.*y*(1.-y))+selective(c,132,(1.-y)*(1.-y));
+    c=mix(c,mix(triple(144),triple(147),clamp(luma(c),0.,1.))/255.,v(143)*.01);
+    vec3 colorize=spectrum(v(150)/360.);
+    c=mix(c,luma(c)*colorize/max(.01,luma(colorize)),v(151)*.01);
     c=mix(c,1.-c,v(67)*.01);
     if(v(68)>=2.) c=round(c*(v(68)-1.))/(v(68)-1.);
     if(v(69)>0.) c=vec3(step(v(69)/255.,luma(c)));
     vec2 uv=region.xy+texCoord*region.zw;
-    c+=smoothstep(.18,.71,length(uv-.5))*v(62)*.005;
-    if(v(66)>0.) c+=(fract(sin(dot(uv,vec2(12.9898,78.233)))*43758.5453)-.5)*v(66)*.002;
+    float start=v(154)*.0036;
+    c+=smoothstep(start,start+.0053*v(155),length(uv-.5))*v(62)*.005;
+    vec2 grainUV=floor(uv*vec2(textureSize(Scene,0))/region.zw/v(153));
+    if(v(66)>0.) c+=(fract(sin(dot(grainUV,vec2(12.9898,78.233)))*43758.5453)-.5)*v(66)*.002;
     return c;
 }
 void main() {

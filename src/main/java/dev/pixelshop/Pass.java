@@ -18,7 +18,7 @@ final class Pass {
         .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
         .withBindGroupLayout(BindGroupLayout.builder().withSampler("Scene")
             .withUniform("Settings", UniformType.UNIFORM_BUFFER).build()).build();
-    final ByteBuffer data = ByteBuffer.allocateDirect(140*4).order(ByteOrder.nativeOrder());
+    final ByteBuffer data = ByteBuffer.allocateDirect(164*4).order(ByteOrder.nativeOrder());
     TextureTarget scratch;
     GpuBuffer settings;
 

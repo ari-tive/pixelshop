@@ -3,6 +3,8 @@ package dev.pixelshop;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.*;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import java.nio.file.*;
@@ -10,10 +12,15 @@ import java.util.*;
 
 public class Playtest implements ClientModInitializer {
     int tick, stage, index;
+    private void click(Screen screen,int x,int y) {
+        var event=new MouseButtonEvent(x,y,new MouseButtonInfo(0,0));
+        if(!screen.mouseClicked(event,false)) throw new AssertionError("Missed control");
+        screen.mouseReleased(event);
+    }
     public void onInitializeClient() {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             try {
-                if (++tick>6000) throw new AssertionError("Timeout");
+                if (++tick>18000) throw new AssertionError("Timeout");
                 var screen=mc.gui.screen();
                 if (tick%200==0) System.out.println("TEST "+stage+" "+screen);
                 if (tick<60 || tick%10!=0 || mc.gui.overlay()!=null) return;
@@ -31,7 +38,9 @@ public class Playtest implements ClientModInitializer {
                     create.invoke(screen);
                 } else if (stage==2 && mc.level!=null && screen==null) {
                     stage++;
-                    mc.gui.setScreen(new Editor(null));
+                    var editor=new Editor(null);
+                    editor.showHistogram=true;
+                    mc.gui.setScreen(editor);
                 } else if (stage==3 && screen instanceof Editor) {
                     var grades=new ArrayList<>(Grade.presets.values());
                     if (index>0) {
@@ -42,9 +51,35 @@ public class Playtest implements ClientModInitializer {
                             catch(Exception ex) { throw new RuntimeException(ex); }
                         });
                     }
-                    if (index==grades.size()) { stage++; screen.onClose(); }
+                    if (index==grades.size()) { stage++; click(screen,85,10); }
                     else Pixelshop.current=grades.get(index++).copy();
-                } else if(stage==4) {
+                } else if(stage==4 && screen instanceof Editor) {
+                    click(screen,screen.width-50,108);
+                    if (Pixelshop.current.values[11]!=0) throw new AssertionError("Grayscale");
+                    stage++;
+                } else if(stage==5 && screen instanceof Editor) {
+                    click(screen,screen.width-85,189);
+                    if (!Pixelshop.current.name.equals("Custom") || Pixelshop.current.values[11]==0)
+                        throw new AssertionError("Custom");
+                    click(screen,screen.width-130,10);
+                    if (!Pixelshop.current.name.equals("Grayscale")) throw new AssertionError("Undo");
+                    click(screen,screen.width-25,screen.height-12);
+                    if (!Grade.load().name.equals("Grayscale")) throw new AssertionError("Save");
+                    stage++;
+                } else if(stage==6 && screen==null) {
+                    Pixelshop.current=Grade.presets.get("Cold").copy();
+                    Pixelshop.current.resolution=Boolean.getBoolean("pixelshop.largePhotos")?8:4;
+                    Capture.start(mc);
+                    if (!(mc.gui.screen() instanceof Capture)) throw new AssertionError("Capture did not open");
+                    stage++;
+                } else if(stage==7 && screen==null) {
+                    Pixelshop.current.resolution=32;
+                    Capture.start(mc);
+                    if (!(mc.gui.screen() instanceof Capture)) throw new AssertionError("32K did not open");
+                    stage++;
+                } else if(stage==8 && screen instanceof Capture && !Boolean.getBoolean("pixelshop.largePhotos")) {
+                    screen.onClose();
+                } else if(stage==8 && screen==null) {
                     System.out.println("PLAYTEST COMPLETE");
                     mc.stop();
                 }

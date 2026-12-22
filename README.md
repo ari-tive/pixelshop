@@ -2,7 +2,7 @@
 
 Color grading and high-resolution screenshots for Minecraft Java Edition **26.2** on **Fabric**.
 
-**Alpha.** The editor includes 12 [presets](src/main/resources/assets/pixelshop/presets.json), live world grading and 136 adjustable values. The HUD and editor keep their original colors.
+**Alpha.** The editor includes 12 [presets](src/main/resources/assets/pixelshop/presets.json), live world grading and 160 adjustable values. The HUD and editor keep their original colors.
 
 ## Install
 
@@ -20,6 +20,17 @@ To build from source, run `./gradlew build` or `.\gradlew.bat build` on Windows 
 For a cool, muted look, choose **Cold**. Its starting values are Temperature −24, Tint +3, Saturation 92% and Contrast +6. Raise Saturation to 100% to keep the cooler colors at their original intensity.
 
 Scroll to reveal more controls. Drag a slider or a grading wheel, double-click a slider to reset it, or click its label and use the left and right arrow keys for fine adjustments. Curves use three adjustable points per channel. The Balance controls adjust red, green and blue separately in dark, middle and light tones. The configuration lives in `config/pixelshop.json`.
+
+### Editing tips
+
+| Goal | Controls |
+| --- | --- |
+| Check brightness and clipping | Toggle **RGB** to show the world histogram. The left edge represents shadows and the right edge represents highlights. Leave it off to avoid extra GPU readbacks. |
+| Tint shadows and highlights separately | Open **Grading**. Drag around a wheel for hue and outward for saturation. Scroll down for luminance, blending and balance. |
+| Change one color | Open **Mixer**. Use the eight color bands or adjust Point Hue and Point Range, then change Point Shift or Point Chroma. |
+| Make a custom monochrome look | Set **Mapping → Mono Mix** to 100 and adjust each color's gray value. |
+| Map brightness to two colors | Under **Mapping**, choose Start and End RGB values and raise Gradient Mix. |
+| Add a film finish | Try **Effects → Grain**, Grain Size and a negative Vignette. Adjust Midpoint and Feather to change the edge falloff. |
 
 ## Presets
 
@@ -48,4 +59,4 @@ The game pauses while pixelshop renders overlapping tiles. Stay still until the 
 
 ## Development
 
-Run `./gradlew runClient` for a development instance. Use `./gradlew runClient -Pplaytest` only in a disposable development instance. This creates a world, writes test screenshots and changes the development instance's settings. The playtest entrypoint is excluded from normal builds.
+Run `./gradlew runClient` for a development instance. Use `./gradlew runClient -Pplaytest` only in a disposable development instance. This creates a world, writes test screenshots and changes the development instance's settings. Add `-PlargePhotos` to exercise 8K and 32K instead of 4K and cancellation. The playtest entrypoint is excluded from normal builds.

@@ -13,6 +13,8 @@ final class Editor extends Screen {
     private static final int WHITE=0xffeff3f8, DIM=0xffabb4c2, BLUE=0xff70b5ff, PANEL=0xff25272c;
     private static final List<String> tabs=new ArrayList<>(Grade.pages.keySet());
     private final Screen parent;
+    final Histogram histogram=new Histogram();
+    boolean showHistogram;
     private final Grade original=Pixelshop.current.copy();
     private final Deque<Grade> undo=new ArrayDeque<>(), redo=new ArrayDeque<>();
     private final List<Hit> hits=new ArrayList<>();
@@ -75,6 +77,8 @@ final class Editor extends Screen {
             String tab=tabs.get(i);
             button(left+3+i%3*((w-4)/3),26+i/3*18,(w-4)/3-2,tab,tab.equals(page),()->select(tab));
         }
+        if(minecraft.level!=null) button(5,height-44,60,"RGB",showHistogram,()->showHistogram=!showHistogram);
+        if(showHistogram && minecraft.level!=null) histogram.draw(g);
         int top=101, bottom=height-26;
         if (page.equals("Presets")) {
             int i=0;
@@ -150,8 +154,20 @@ final class Editor extends Screen {
         int marker=x+w*(c.start()-c.min())/(c.max()-c.min());
         int handle=x+w*(n-c.min())/(c.max()-c.min());
         draw.fill(x,y+16,x+w,y+18,0xff595e68);
+        if (c.max()==360 || id==12 || id==8 || id==9 || id==11) {
+            for (int i=0;i<36;i++) {
+                float pos=i/35f;
+                int color=switch(id) {
+                    case 8 -> Color.HSBtoRGB(pos<.5f?.61f:.11f,Math.abs(2*pos-1),.9f);
+                    case 9 -> Color.HSBtoRGB(pos<.5f?.35f:.85f,Math.abs(2*pos-1),.9f);
+                    case 11 -> Color.HSBtoRGB(.57f,pos,.9f);
+                    default -> Color.HSBtoRGB(pos+(id==12?.5f:0f),.75f,.94f);
+                };
+                draw.fill(x+i*w/36,y+16,x+(i+1)*w/36,y+18,color);
+            }
+        }
         draw.fill(marker,y+14,marker+1,y+20,DIM);
-        if (handle!=marker) draw.fill(Math.min(marker,handle),y+16,Math.max(marker,handle),y+18,BLUE);
+        if (handle!=marker && c.max()!=360 && (id<8 || id>12)) draw.fill(Math.min(marker,handle),y+16,Math.max(marker,handle),y+18,BLUE);
         draw.fill(handle-2,y+13,handle+3,y+21,WHITE);
         hits.add(new Hit(x-4,Math.max(y,top),w+8,Math.min(bottom,y+24)-Math.max(y,top),()->{
             focused=id;

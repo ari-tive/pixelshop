@@ -25,6 +25,7 @@ final class Capture extends Screen {
     private final long start=System.nanoTime();
     private int tile;
     private boolean waiting,closed,complete;
+    private long lastProgress=start;
     private Matrix4f frozen;
 
     static void start(Minecraft mc) {
@@ -65,6 +66,9 @@ final class Capture extends Screen {
         return new Matrix4f().translation(tx,ty,0).scale(scale,scale,1).mul(frozen);
     }
     void capture(RenderTarget target) {
+        if(!closed && System.nanoTime()-lastProgress>30_000_000_000L) {
+            fail("Photo timed out"); return;
+        }
         if (closed || waiting || frozen==null) return;
         if (!minecraft.isPaused() || target.width!=fw || target.height!=fh) {
             fail("Capture interrupted"); return;
@@ -92,6 +96,7 @@ final class Capture extends Screen {
             if (x+tw>=w) png.rows(strip,count);
             minecraft.execute(()->{
                 if (closed) return;
+                lastProgress=System.nanoTime();
                 waiting=false;
                 if (++tile==cols*rows) { complete=true; onClose(); }
             });
