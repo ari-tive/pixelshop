@@ -185,9 +185,19 @@ vec3 professional(vec3 src) {
     return c;
 }
 #endif
+#ifdef LOOKUP
+uniform sampler2D Baked;
+#endif
 void main() {
     vec4 src=texture(Scene,texCoord);
-#ifdef PROFESSIONAL
+#ifdef BAKE
+    vec2 cell=floor(texCoord*vec2(32.,1024.));
+    fragColor=vec4(grade(vec3(cell.x,mod(cell.y,32.),floor(cell.y/32.))/31.),1.);
+#elif defined(LOOKUP)
+    vec3 q=clamp(src.rgb,0.,1.)*31.;
+    vec2 uv=(q.xy+vec2(.5,.5+floor(q.z)*32.))/vec2(32.,1024.);
+    fragColor=vec4(mix(texture(Baked,uv).rgb,texture(Baked,uv+vec2(0.,1./32.)).rgb,fract(q.z)),src.a);
+#elif defined(PROFESSIONAL)
     fragColor=vec4(professional(src.rgb),src.a);
 #else
     fragColor=vec4(grade(src.rgb),src.a);

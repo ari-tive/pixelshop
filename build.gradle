@@ -36,12 +36,17 @@ assemble.dependsOn liteJar
 
 if (project.hasProperty('playtest')) {
     if (gradle.startParameter.taskNames != ['runClient']) throw new GradleException('Use playtest with runClient only')
+    processResources.inputs.property 'liteCheck', project.hasProperty('liteCheck')
+    if(project.hasProperty('liteCheck')) processResources.filesMatching('fabric.mod.json') {
+        filter { it.replace('"name": "pixelshop"', '"name": "pixelshop Lite"') }
+    }
     sourceSets.main.java.srcDir 'src/playtest/java'
     processResources.filesMatching('fabric.mod.json') {
         filter { it.replace('"dev.pixelshop.Pixelshop"', '"dev.pixelshop.Pixelshop", "dev.pixelshop.Playtest"') }
     }
     tasks.named('runClient') {
         maxHeapSize='1152m'
+        systemProperty 'pixelshop.liteCheck', project.hasProperty('liteCheck')
         systemProperty 'pixelshop.features', project.hasProperty('features')
         jvmArgs '-XX:ActiveProcessorCount=2','-XX:+UseSerialGC'
         systemProperty 'pixelshop.largePhotos', project.hasProperty('largePhotos')

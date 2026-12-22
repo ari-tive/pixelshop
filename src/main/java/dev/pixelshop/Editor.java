@@ -22,29 +22,61 @@ final class Editor extends Screen {
     private final Screen parent;
     final Histogram histogram=new Histogram();
     boolean showHistogram;
-    private final Grade original=Pixelshop.current.copy();
+    final Grade original=Pixelshop.current.copy();
     private final Deque<Grade> undo=new ArrayDeque<>(), redo=new ArrayDeque<>();
     private final Canvas ui=new Canvas();
-    private Appearance style;
+    private final List<com.mojang.blaze3d.pipeline.TextureTarget> previews=new ArrayList<>();
+    private boolean collapsed;
+    void thumbnail(com.mojang.blaze3d.pipeline.RenderTarget scene) {
+        if(!popup.equals("Presets") || !grade().options.pro() || grade().options.fast() || photo!=null) return;
+        int index=previews.size();
+        if(index>=Grade.presets.size()) return;
+        var small=new com.mojang.blaze3d.pipeline.TextureTarget("pixelshop swatch",92,76,false,scene.getColorTexture().getFormat());
+        var encoder=com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder();
+        try(var pass=encoder.createRenderPass(()->"pixelshop swatch",small.getColorTextureView(),Optional.empty())) {
+            pass.setPipeline(PhotoEdit.COPY);
+            pass.bindTexture("Scene",scene.getColorTextureView(),com.mojang.blaze3d.systems.RenderSystem.getSamplerCache()
+                .getClampToEdge(com.mojang.blaze3d.textures.FilterMode.LINEAR));
+            pass.draw(3,1,0,0);
+        }
+        Pixelshop.pass.apply(small,Grade.presets.values().stream().skip(index).findFirst().orElseThrow(),0,0,1,1);
+        previews.add(small);
+    }
+    private void clearPreviews() {
+        for(var preview:previews) preview.destroyBuffers();
+        previews.clear();
+    }
+    private Palette style;
     private record Hit(String key,int x,int y,int w,int h,Runnable action) {
         boolean contains(int u,int v) { return u>=x && u<x+w && v>=y && v<y+h; }
     }
     private final List<Hit> hits=new ArrayList<>();
     private String page="Color",popup="",error="",hover="";
     int mx,my;
+    private boolean resizing,moving,splitDrag;
+    private int grab;
     private int W,H,left,right,top,bottom,scroll,focused=-1,dragging=-1,wheel=-1,curve=-1;
     private int wheelX,wheelY,radius,curveY,curveHeight,channel,revision=-1;
     private boolean saved,twice,openingGallery,dirty=true;
     private Grade rendered;
     private static Grade grade() { return Pixelshop.current; }
     void backdrop(com.mojang.blaze3d.pipeline.RenderTarget target) {
-        if(showHistogram && !grade().options.fast()) histogram.sample(target);
+        if(photo==null && showHistogram && !grade().options.fast()) histogram.sample(target);
         if(ui.texture!=null && grade().appearance.glass && !grade().options.fast()) Pixelshop.pass.frost(target,ui.texture.getTextureView());
     }
     Editor(Screen parent) {
         super(Component.literal("pixelshop"));
         this.parent=parent;
         showHistogram=original.histogram;
+    }
+    PhotoEdit photo;
+    Editor(Gallery gallery,Photos.Entry entry) {
+        this(gallery);
+        Pixelshop.current=new Grade();
+        grade().appearance=original.appearance;
+        grade().options=original.options.copy();
+        photo=new PhotoEdit(this,entry);
+        settings=new Settings(this,"Photo edit");
     }
     Settings settings;
     void settings(String tab) {
@@ -54,6 +86,7 @@ final class Editor extends Screen {
         dirty=true;
     }
     void pick(Settings owner,String tool) {
+        if(photo!=null) {owner.message="Sample in the live editor";return;}
         if(minecraft.level==null) { owner.message="Join a world first"; return; }
         openingGallery=true;
         minecraft.gui.setScreen(new Picker(owner,tool));
@@ -62,6 +95,16 @@ final class Editor extends Screen {
         undo.push(grade().copy());
         if(undo.size()>80) undo.removeLast();
         redo.clear();
+    }
+    void timeline(Settings menu) {
+        int index=0;
+        for(Grade snapshot:undo) {
+            int count=++index;
+            menu.add("Undo "+count+"   "+snapshot.name,()->{
+                for(int i=0;i<count;i++) history(undo,redo);
+            });
+        }
+        if(index==0) menu.add("No previous edits",menu::back);
     }
     private void history(Deque<Grade> from,Deque<Grade> to) {
         if(from.isEmpty()) return;
@@ -85,6 +128,7 @@ final class Editor extends Screen {
     }
     private void select(String tab) { settings=null; page=tab; scroll=0; focused=-1; channel=0; }
     private void done() {
+        if(photo!=null) { photo.save(false);return; }
         try { grade().histogram=showHistogram; grade().save(); saved=true; onClose(); }
         catch(IOException ex) { error="Could not save pixelshop.json"; }
     }
@@ -94,8 +138,12 @@ final class Editor extends Screen {
     }
     @Override public void removed() {
         Pixelshop.compare=false;
-        if(!saved && !openingGallery) Pixelshop.current=original;
+        if(!saved && !openingGallery) {
+            Pixelshop.current=original;
+            if(photo!=null) photo.close();
+        }
         openingGallery=false;
+        clearPreviews();
         ui.close();
         dirty=true;
     }
@@ -135,20 +183,31 @@ final class Editor extends Screen {
         String key=over==null?"":over.key;
         if(!hover.equals(key)) { hover=key; dirty=true; }
         if(dirty || rendered!=grade() || revision!=histogram.revision) {
-            dirty=false; rendered=grade(); style=grade().appearance; revision=histogram.revision;
+            dirty=false; rendered=grade(); style=new Palette(grade()); revision=histogram.revision;
             double factor=Math.min(1,Math.min(1920./pw,1200./ph));
             ui.begin(W,H,Math.max(1,(int)(pw*factor)),Math.max(1,(int)(ph*factor)),style);
             hits.clear();
             draw();
             ui.end();
         }
+        if(photo!=null) photo.render(gui,width,height);
         ui.display(gui,width,height);
+        if(popup.equals("Presets") && grade().options.pro()) {
+            for(int i=0;i<previews.size();i++) {
+                int u=235+i%2*152,v=100+i/2*33;
+                gui.blit(previews.get(i).getColorTextureView(),com.mojang.blaze3d.systems.RenderSystem.getSamplerCache()
+                    .getClampToEdge(com.mojang.blaze3d.textures.FilterMode.LINEAR),
+                    u*width/W,v*height/H,(u+23)*width/W,(v+19)*height/H,0,1,0,1);
+            }
+        }
     }
     private void draw() {
-        left=W-Math.clamp(W/3,278,318);
-        right=W-12;
+        var o=grade().options;
+        int span=o.pro() && o.panelWidth>0?Math.clamp(o.panelWidth,266,Math.min(460,W-260)):Math.clamp(W/3,278,318)-12;
+        right=W-12-(o.pro()?Math.clamp(o.inset,0,W-span-182):0);
+        left=right-span;
         bottom=H-71;
-        if(minecraft.level==null) {
+        if(minecraft.level==null && photo==null) {
             ui.box(0,0,W,H,0,new GradientPaint(0,0,new Color(0x2c394c),W,H,new Color(0x12161f)));
             ui.center("Join a world to preview", (left+155)/2,H/2,14,0xced9ee,false);
         }
@@ -157,9 +216,9 @@ final class Editor extends Screen {
         ui.text("pixelshop",60,35,17,style.text,true,0);
         ui.line(156,24,156,46,alpha(style.text,48),1);
         ui.text("Preset",172,35,12,style.sub,false,0);
-        boolean over=region("Presets",220,20,151,30,()->popup="Presets");
+        boolean over=region("Presets",220,20,151,30,()->{clearPreviews();popup="Presets";});
         ui.box(220,20,151,30,8,alpha(style.text,over?44:21));
-        ui.text(grade().name,232,35,12,style.text,true,0);
+        ui.text(grade().name.length()>16?grade().name.substring(0,15)+"…":grade().name,232,35,12,style.text,true,0);
         ui.icon("Down",355,35,style.sub);
         int check=W-402;
         boolean guiHover=region("Include GUI",check-4,20,97,30,()->grade().includeGui=!grade().includeGui);
@@ -183,14 +242,28 @@ final class Editor extends Screen {
         ui.icon("Down",W-36,35,style.sub);
         navigation();
         if(settings==null) inspector(); else settings.draw(ui,left,right,bottom);
+        if(o.pro()) {
+            if(region("Resize panel",left-6,74,10,bottom-80,()->resizing=true))
+                ui.box(left-3,85,3,bottom-100,2,alpha(style.accent,160));
+            region("Move panel",left+8,69,right-left-87,8,()->{moving=true;grab=mx-right;});
+            ui.box((right+left)/2-16,72,32,2,1,alpha(style.sub,90));
+            if(grade().fx[21]>0) {
+                int pos=W*grade().fx[21]/100;
+                ui.line(pos,64,pos,bottom,new Color(style.accent),1);
+                ui.dot(pos,H/2,6,new Color(style.accent));
+                region("Split handle",pos-9,H/2-12,18,24,()->splitDrag=true);
+            }
+        }
         ui.panel(12,H-58,W-24,46);
         int y=H-50;
         if(region("Screenshots",22,y,126,30,()->{
+            if(photo!=null) {settings=new Settings(this,"Photo edit");return;}
+            settings=null;
             openingGallery=true;
             minecraft.gui.setScreen(new Gallery(this));
         })) ui.box(22,y,126,30,8,alpha(style.text,24));
         ui.icon("Photos",39,y+15,style.text);
-        ui.label("Screenshots",56,y+15);
+        ui.label(photo==null?"Screenshots":"Photo tools",56,y+15);
         ui.line(156,y+4,156,y+26,alpha(style.text,48),1);
         ui.box(170,y,139,30,9,alpha(style.text,16));
         int kx=173;
@@ -208,13 +281,33 @@ final class Editor extends Screen {
         ui.label("Compare",cx-19,y+15);
         button("Settings",grade().options.pro()?"Pro settings":"Settings",W-323,y,122,30,settings!=null,()->settings("Settings"));
         button("Cancel","Cancel",W-192,y,78,30,false,this::onClose);
-        button("Done","Done",W-106,y,82,30,true,this::done);
+        button("Done",photo==null?"Done":"Save copy",W-106,y,82,30,true,this::done);
         if(!error.isEmpty()) ui.center(error,W/2,H/2,14,0xff6767,true);
         if(!popup.isEmpty()) popover();
+        else if(o.pro() && !hover.isEmpty()) {
+            String hint=switch(hover) {
+                case "Move panel" -> "Drag to move the inspector";
+                case "Resize panel" -> "Drag to resize";
+                case "Settings" -> "Professional tools and screenshot preferences";
+                case "Compare" -> "Hold to preview the original";
+                default -> hover.startsWith("slider")?"Click the value to type · Right-click to pin":"";
+            };
+            if(!hint.isEmpty()) {
+                int x=Math.clamp(mx,12,W-274); y=Math.max(10,my-31);
+                ui.box(x,y,260,24,7,new Color(style.base));
+                ui.center(hint,x+130,y+12,10,style.text,false);
+            }
+        }
     }
     private void navigation() {
-        ui.panel(12,69,144,bottom-69);
+        boolean folding=grade().options.pro();
+        ui.panel(12,69,144,folding && collapsed?36:bottom-69);
+        if(folding) {
+            region("Collapse",12,69,144,32,()->collapsed=!collapsed);
+            ui.icon("Down",140,88,style.accent);
+        }
         ui.text("ADJUSTMENTS",27,89,10,style.sub,true,0);
+        if(folding && collapsed) return;
         int spacing=Math.min(37,(bottom-109)/12);
         for(int i=0;i<12;i++) {
             if(Options.LITE && i>=2 && i<10) continue;
@@ -240,12 +333,12 @@ final class Editor extends Screen {
             int y=94;
             for(var a:Appearance.values()) {
                 boolean hot=region(a.name(),x+7,y,w-14,33,()->{ grade().appearance=a; popup=""; });
-                if(hot || a==style) ui.box(x+7,y,w-14,32,7,alpha(style.text,24));
+                if(hot || a==grade().appearance) ui.box(x+7,y,w-14,32,7,alpha(style.text,24));
                 ui.box(x+14,y+6,32,21,6,new Color(a.base));
                 ui.box(x+19,y+11,5,11,2,new Color(a.accent));
                 ui.box(x+27,y+11,13,4,2,new Color(a.sub));
                 ui.label(a.name(),x+57,y+16);
-                if(a==style) ui.dot(x+w-24,y+16,4,new Color(style.accent));
+                if(a==grade().appearance) ui.dot(x+w-24,y+16,4,new Color(style.accent));
                 y+=34;
             }
         } else {
@@ -264,7 +357,7 @@ final class Editor extends Screen {
     }
     private void inspector() {
         int w=right-left;
-        boolean chart=showHistogram && !grade().options.fast() && minecraft.level!=null;
+        boolean chart=photo==null && showHistogram && !grade().options.fast() && minecraft.level!=null;
         int panel=chart?159:109;
         ui.panel(left,69,w,panel-79);
         ui.icon("Histogram",left+19,85,style.accent);
@@ -304,7 +397,7 @@ final class Editor extends Screen {
         }
     }
     private void graph(int x,int y,int w,int h) {
-        ui.box(x,y,w,h,5,alpha(0,style==Appearance.Pearl?160:66));
+        ui.box(x,y,w,h,5,alpha(0,grade().appearance==Appearance.Pearl?160:66));
         int max=1;
         for(int[] bins:histogram.bins) for(int n:bins) max=Math.max(max,n);
         for(int i=1;i<4;i++) ui.line(x+i*w/4,y+1,x+i*w/4,y+h-1,alpha(0xffffff,35),1);
@@ -453,10 +546,18 @@ final class Editor extends Screen {
         target.action.run(); dirty=true; return true;
     }
     @Override public boolean mouseDragged(MouseButtonEvent e,double dx,double dy) {
+        if(resizing || moving || splitDrag) {
+            int x=(int)(e.x()*W/width);
+            if(resizing) grade().options.panelWidth=Math.clamp(right-x,266,460);
+            if(moving) grade().options.inset=Math.max(0,W-12-x+grab);
+            if(splitDrag) grade().fx[21]=Math.clamp(x*100/W,1,99);
+            dirty=true;return true;
+        }
         if(settings!=null && settings.drag!=null) { settings.move((int)(e.x()*W/width)); dirty=true; return true; }
         drag(e.x()*W/width,e.y()*H/height); return true;
     }
     @Override public boolean mouseReleased(MouseButtonEvent e) {
+        resizing=moving=splitDrag=false;
         if(settings!=null) settings.drag=null;
         dragging=wheel=curve=-1; Pixelshop.compare=false; dirty=true; return true;
     }

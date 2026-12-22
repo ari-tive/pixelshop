@@ -71,7 +71,7 @@ public final class Feedback {
         var lines=new LinkedHashMap<>(values);
         lines.keySet().removeAll(grade.options.hidden);
         if(lines.isEmpty()) return null;
-        var style=grade.appearance;
+        var style=new Palette(grade);
         int h=46+lines.size()*17;
         double scale=Math.min(w*.245/270,height*.34/h);
         int cw=Math.max(1,(int)(270*scale)),ch=Math.max(1,(int)(h*scale));

@@ -15,11 +15,11 @@ final class Canvas implements AutoCloseable {
     private BufferedImage buffer;
     DynamicTexture texture;
     Graphics2D g;
-    Appearance style;
+    Palette style;
     int width,height;
     private final Font regular=new Font(Font.SANS_SERIF,Font.PLAIN,12);
     private final Font bold=regular.deriveFont(Font.BOLD);
-    void begin(int w,int h,int pixels,int lines,Appearance theme) {
+    void begin(int w,int h,int pixels,int lines,Palette theme) {
         width=w; height=h; style=theme;
         if(buffer==null || buffer.getWidth()!=pixels || buffer.getHeight()!=lines) {
             close();
@@ -28,7 +28,7 @@ final class Canvas implements AutoCloseable {
         }
         graphics(w,h,pixels,lines);
     }
-    BufferedImage offline(int w,int h,int pixels,int lines,Appearance theme) {
+    BufferedImage offline(int w,int h,int pixels,int lines,Palette theme) {
         style=theme;
         buffer=new BufferedImage(pixels,lines,BufferedImage.TYPE_INT_ARGB);
         graphics(w,h,pixels,lines);

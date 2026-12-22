@@ -26,6 +26,10 @@ final class Capture extends Screen {
     private final Path file, temp;
     private final byte[] strip;
     private final Png png;
+    private Png raw;
+    private byte[] rawStrip;
+    private Path rawFile,rawTemp;
+    private int writes;
     private final ExecutorService writer=Executors.newSingleThreadExecutor();
     private final long start=System.nanoTime();
     private int tile;
@@ -101,12 +105,20 @@ final class Capture extends Screen {
         if(tw<64 || th<64) throw new IOException("Enlarge the game window");
         cols=Math.ceilDiv(w,tw); rows=Math.ceilDiv(h,th);
         Path dir=Files.createDirectories(mc.gameDirectory.toPath().resolve("screenshots"));
-        if(Files.getFileStore(dir).getUsableSpace()<3L*w*h+67108864L) throw new IOException("Insufficient disk space");
+        boolean keep=grade.options.pro() && grade.options.original;
+        if(Files.getFileStore(dir).getUsableSpace()<(keep?6L:3L)*w*h+67108864L) throw new IOException("Insufficient disk space");
         String stamp=LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH.mm.ss.SSS"));
         file=dir.resolve("pixelshop_"+stamp+"_"+w+"x"+h+".png");
         temp=file.resolveSibling(file.getFileName()+".part");
         strip=new byte[3*w*th];
         png=new Png(temp,w,h);
+        if(keep) {
+            rawFile=dir.resolve("pixelshop_"+stamp+"_original.png");
+            rawTemp=rawFile.resolveSibling(rawFile.getFileName()+".part");
+            rawStrip=new byte[strip.length];
+            try {raw=new Png(rawTemp,w,h);}
+            catch(IOException ex) {png.close(); Files.deleteIfExists(temp);throw ex;}
+        }
         player.input=lockedInput;
     }
     private int x() { return tile%cols*tw; }
@@ -141,14 +153,19 @@ final class Capture extends Screen {
     }
     private void readTile(RenderTarget target) {
         int x=x(), y=y();
+        writes=raw==null?1:2;
+        if(raw!=null) Screenshot.takeScreenshot(target,image->{
+            if(closed) {image.close();return;}
+            writer.execute(()->write(image,x,y,rawStrip,raw));
+        });
         Pixelshop.pass.apply(target,grade,(float)(x-PAD)/w,1f-(float)(y-PAD+fh)/h,(float)fw/w,(float)fh/h);
         waiting=true;
         Screenshot.takeScreenshot(target,image -> {
             if (closed) { image.close(); return; }
-            writer.execute(()->write(image,x,y));
+            writer.execute(()->write(image,x,y,strip,png));
         });
     }
-    private void write(NativeImage image,int x,int y) {
+    private void write(NativeImage image,int x,int y,byte[] strip,Png png) {
         try(image) {
             int count=Math.min(th,h-y);
             for(int j=0;j<count;j++) {
@@ -163,6 +180,7 @@ final class Capture extends Screen {
             if (x+tw>=w) png.rows(strip,count);
             minecraft.execute(()->{
                 if (closed) return;
+                if(--writes!=0) return;
                 lastProgress=System.nanoTime();
                 waiting=false;
                 if (++tile==cols*rows) {
@@ -184,8 +202,17 @@ final class Capture extends Screen {
         writer.execute(()->{
             try {
                 png.close();
+                if(raw!=null) {
+                    raw.close();
+                    if(complete) Files.move(rawTemp,rawFile);
+                    else Files.deleteIfExists(rawTemp);
+                }
                 if(complete) {
                     Files.move(temp,file);
+                    Path output=file;
+                    try { output=Output.finish(file,grade,w,h); }
+                    catch(IOException ex) { minecraft.execute(()->minecraft.gui.hud.setOverlayMessage(Component.literal("Clean PNG saved · "+ex.getMessage()),false)); }
+                    Path saved=output;
 
                     minecraft.execute(()->{
                         if(minecraft.player==player) {
@@ -196,8 +223,8 @@ final class Capture extends Screen {
                                 deadline=System.nanoTime()+(w>3840 || h>2160?5_000_000_000L:600_000_000L);
                             }
                         }
-                        if(minecraft.player==player) player.sendSystemMessage(Component.literal("Saved "+file.getFileName()+" ")
-                            .append(link("Open file",file)).append(" ").append(link("Open folder",file.getParent())));
+                        if(minecraft.player==player) player.sendSystemMessage(Component.literal("Saved "+saved.getFileName()+" ")
+                            .append(link("Open file",saved)).append(" ").append(link("Open folder",file.getParent())));
                     });
                 } else Files.deleteIfExists(temp);
             } catch(IOException ex) {

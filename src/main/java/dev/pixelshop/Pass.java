@@ -20,6 +20,7 @@ final class Pass {
         .withBindGroupLayout(BindGroupLayout.builder().withSampler("Scene").withSampler("InterfaceMask").build()).build();
     private static RenderPipeline pipeline(String name, String define) {
         var layout=BindGroupLayout.builder().withSampler("Scene");
+        if(name.equals("lookup")) layout.withSampler("Baked");
         if(name.equals("professional")) layout.withSampler("CubeMap").withSampler("Depth");
         var builder=RenderPipeline.builder()
         .withLocation(Identifier.fromNamespaceAndPath("pixelshop",name))
@@ -30,6 +31,10 @@ final class Pass {
         if(define!=null) builder.withShaderDefine(define);
         return builder.build();
     }
+    private static final RenderPipeline bake=pipeline("bake","BAKE");
+    private static final RenderPipeline lookup=pipeline("lookup","LOOKUP");
+    private TextureTarget table;
+    private boolean valid,usingTable;
     private static final RenderPipeline professional=pipeline("professional","PROFESSIONAL");
     private final int[] effects=Effects.defaults.clone();
     private final int[] active=Effects.defaults.clone();
@@ -93,8 +98,10 @@ final class Pass {
         if(Pixelshop.capturing()) active[7]=active[21]=active[13]=0;
         boolean dirty=!Arrays.equals(g.values,cached) || !Arrays.equals(effects,active);
         if(dirty) System.arraycopy(active,0,effects,0,24);
-        if(dirty) update(g.values);
-        if(!Arrays.equals(active,Effects.defaults)) selected=professional;
+        if(dirty) { update(g.values); valid=false; }
+        usingTable=selected==full && (g.options.fast() || g.options.pro() && g.options.bake)
+            && !changed(62,65) && !changed(66,67) && !changed(68,70) && !Pixelshop.capturing();
+        if(!Arrays.equals(active,Effects.defaults)) {selected=professional;usingTable=false;}
         if(selected==null || active[0]==0) return;
         var device = RenderSystem.getDevice();
         if (settings==null) settings=device.createBuffer(()->"pixelshop settings",
@@ -110,8 +117,19 @@ final class Pass {
             lastX=x; lastY=y; lastW=w; lastH=h;
         }
         encoder.copyTextureToTexture(target.getColorTexture(),scratch.getColorTexture(),0,0,0,0,0,target.width,target.height);
+        if(usingTable && !valid) {
+            if(table==null) table=new TextureTarget("pixelshop LUT",32,1024,false,target.getColorTexture().getFormat());
+            try(var pass=encoder.createRenderPass(()->"pixelshop bake",table.getColorTextureView(),Optional.empty())) {
+                pass.setPipeline(bake);
+                pass.bindTexture("Scene",scratch.getColorTextureView(),RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+                pass.setUniform("Settings",settings);
+                pass.draw(3,1,0,0);
+                valid=true;
+            }
+        }
         try (var pass=encoder.createRenderPass(()->"pixelshop",target.getColorTextureView(),Optional.empty())) {
-            pass.setPipeline(selected);
+            pass.setPipeline(usingTable?lookup:selected);
+            if(usingTable) pass.bindTexture("Baked",table.getColorTextureView(),RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
             pass.bindTexture("Scene",scratch.getColorTextureView(),RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
             if(selected==professional) {
                 var nearest=RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
@@ -123,9 +141,11 @@ final class Pass {
             pass.draw(3,1,0,0);
         }
     }
-    String label() { return selected==null?"Bypass":selected==basic?"Basic":selected==saturation?"Saturation":"Full"; }
+    String label() { return Pixelshop.bypassed || selected==null?"Bypass":usingTable?"Cached LUT":selected==basic?"Basic":selected==saturation?"Saturation":"Full"; }
     void close() {
         Cube.close();
+        if(table!=null) table.destroyBuffers();
+        table=null;valid=false;
         if (scratch!=null) scratch.destroyBuffers();
         if (settings!=null) settings.close();
         scratch=null;

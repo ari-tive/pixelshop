@@ -69,6 +69,22 @@ public class Playtest implements ClientModInitializer {
                 if (tick<60 || tick%10!=0 || mc.gui.overlay()!=null) return;
                 if (stage==0 && screen!=null && screen.getClass().getSimpleName().equals("AccessibilityOnboardingScreen")) {
                     mc.gui.setScreen(new TitleScreen());
+                } else if(Boolean.getBoolean("pixelshop.liteCheck") && screen instanceof TitleScreen) {
+                    if(!Options.LITE || Pixelshop.current.options.pro()) throw new AssertionError("Lite edition");
+                    mc.gui.setScreen(new Editor(null));
+                } else if(Boolean.getBoolean("pixelshop.liteCheck") && screen instanceof Editor editor) {
+                    if(index==0) click(screen,"Settings");
+                    else if(index==2) {
+                        if(editor.settings.items.stream().anyMatch(a->a.label().contains("Professional"))) throw new AssertionError("Lite controls");
+                        click(screen,"Settings back");
+                    } else if(index==4) click(screen,"Presets");
+                    else if(index==6) click(screen,"Grayscale");
+                    else if(index==8) {
+                        if(Pixelshop.current.values[11]!=0) throw new AssertionError("Grayscale preset");
+                        System.out.println("LITE COMPLETE");
+                        mc.stop();
+                    }
+                    index++;
                 } else if (stage==0 && screen instanceof TitleScreen) {
                     stage++;
                     mc.options.pauseOnLostFocus=false;
@@ -97,18 +113,52 @@ public class Playtest implements ClientModInitializer {
                         click(screen,"Done");
                         var g=Pixelshop.current;
                         g.options.customWidth=1280;
+                        g.options.bake=true;
+                        g.set(70,68);
+                        g.options.original=true;
+                        g.options.format=1;
+                        g.options.watermark="pixelshop";
+                        g.options.adaptive=false;
+                    } else if(index==8) {
+                        if(!Pixelshop.pass.label().equals("Cached LUT")) throw new AssertionError("Bake");
+                        var g=Pixelshop.current;
                         g.fx[8]=30; g.fx[9]=30; g.fx[15]=15;
-                        g.options.seconds=15;
-                    } else if(index==9) {
+                    } else if(index==11) {
                         Screenshot.grab(mc,false);
                     } else if(index==15) {
                         if(Feedback.last==null || Feedback.read(Feedback.last).isEmpty() || !Feedback.lines.containsKey("Coordinates")) throw new AssertionError("F2 details");
                         var entry=Photos.list(Feedback.last.getParent()).stream().filter(p->p.path().equals(Feedback.last)).findFirst().orElseThrow();
-                        Files.copy(Export.copy(entry,Pixelshop.current,true),Path.of("Iris-details.png"),StandardCopyOption.REPLACE_EXISTING);
+                        var colors=new HashSet<Integer>();
+                        var test=Pixelshop.current.copy();
+                        for(var theme:Appearance.values()) {
+                            test.appearance=theme;
+                            var path=Path.of(theme+"-details.png");
+                            Files.copy(Export.copy(entry,test,true),path,StandardCopyOption.REPLACE_EXISTING);
+                            var stamped=javax.imageio.ImageIO.read(path.toFile());
+                            colors.add(stamped.getRGB(50,17));
+                        }
+                        if(colors.size()!=4) throw new AssertionError("Theme mismatch");
+                        var renamed=entry.rename("pixelshop-test-"+System.currentTimeMillis());
+                        if(Feedback.read(renamed).isEmpty() || Files.exists(Feedback.side(entry.path()))) throw new AssertionError("Rename");
+                        var renamedEntry=Photos.list(renamed.getParent()).stream().filter(p->p.path().equals(renamed)).findFirst().orElseThrow();
+                        renamedEntry.rename(entry.stem());
                         Feedback.start=0;
                         Capture.request(mc);
                     } else if(index>17 && screen==null && Feedback.start!=0) {
                         if(!Feedback.lines.get("Resolution").startsWith("1280")) throw new AssertionError("F8 details");
+                        var entry=Photos.list(Feedback.last.getParent()).stream().filter(p->p.path().equals(Feedback.last)).findFirst().orElseThrow();
+                        var side=Feedback.side(entry.path());
+                        if(!Files.exists(side) || !Files.exists(entry.path().resolveSibling(entry.stem()+"-processed.jpg"))) throw new AssertionError("Capture output");
+                        var gallery=new Gallery(null);
+                        mc.gui.setScreen(new Editor(gallery,entry));
+                    } else if(index>17 && screen instanceof Editor ed && ed.photo!=null && ed.photo.target!=null) {
+                        if(!ed.photo.busy) {
+                            if(ed.photo.rotation==0) {ed.photo.rotation=1;ed.photo.dirty=true;}
+                            else ed.photo.save(false);
+                        }
+                    } else if(index>17 && screen instanceof Gallery gallery && gallery.ready()) {
+                        var latest=Photos.list(Feedback.last.getParent()).getFirst();
+                        if(!latest.stem().contains("-edit-") || Photos.read(latest).width()!=720) throw new AssertionError("Photo rotation");
                         System.out.println("FEATURES COMPLETE");
                         mc.stop();
                     } else if(index>110) throw new AssertionError("Capture stalled");

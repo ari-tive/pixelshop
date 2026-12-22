@@ -19,7 +19,6 @@ final class Settings {
     final Map<Integer,Range> numbers=new HashMap<>();
     Range drag;
     int start,width;
-    String previous="";
     Consumer<String> accept;
     Settings(Editor parent,String page) {
         this.parent=parent;
@@ -35,7 +34,6 @@ final class Settings {
         input=initial;
         replace=true;
         accept=set;
-
     }
     void number(String name,int value,int min,int max,IntConsumer set) {
         numbers.put(items.size(),new Range(min,max,value,set));
@@ -60,7 +58,7 @@ final class Settings {
         catch(Exception e) { message=Objects.toString(e.getMessage(),"Invalid value"); }
     }
     void submit() {
-        run(()->{ accept.accept(input.trim()); prompt=null; if(page.startsWith("Value ")) back(); });
+        run(()->{ parent.checkpoint(); accept.accept(input.trim()); prompt=null; if(page.startsWith("Value ")) back(); });
     }
     void type(String text) {
         if(replace) input="";
@@ -74,7 +72,7 @@ final class Settings {
     }
     String shorten(String text,int n) { return text.length()>n?text.substring(0,n-1)+"…":text; }
     void draw(Canvas ui,int left,int right,int bottom) {
-        var style=g.appearance;
+        var style=ui.style;
         int w=right-left,x=left+11;
         ui.panel(left,69,w,bottom-69);
         ui.icon("Balance",left+22,91,style.accent);
@@ -108,7 +106,7 @@ final class Settings {
                 ui.box(x,y,w-22,32,8,alpha(pro?style.accent:style.text,pro?54:hot?38:12));
                 int split=label.indexOf("   ");
                 String title=split<0?label:label.substring(0,split);
-                if(tab) title=title.substring(0,title.length()-3);
+                if(tab && split<0) title=title.substring(0,title.length()-3);
                 ui.text(shorten(title,split>=0?25:30),x+9,y+(range==null?16:11),12,pro?style.accent:style.text,pro,0);
                 if(toggle) {
                     ui.box(right-54,y+8,33,17,9,alpha(on?style.accent:style.sub,on?255:80));
@@ -165,15 +163,17 @@ final class Settings {
     }
     private void populate() {
         switch(page) {
+            case "Photo edit" -> parent.photo.tools(this);
             case "Settings" -> {
-                if(!Options.LITE) toggle("Professional mode",o.pro(),()->o.professional=!o.professional);
+                if(parent.photo!=null) tab("Photo edit");
+                else if(!Options.LITE) toggle("Professional mode",o.pro(),()->o.professional=!o.professional);
                 toggle("Screenshot flicker",o.flicker,()->o.flicker=!o.flicker);
                 toggle("Screenshot details",o.details,()->o.details=!o.details);
                 tab("Details and position");
                 toggle("Low-end mode",o.performance,()->o.performance=!o.performance);
                 if(o.pro()) {
                     tab("Grading and masks"); tab("Cinematic effects"); tab("Photography");
-                    tab("Custom presets"); tab("Intelligent profiles"); tab("Search and pins"); tab("Workspace");
+                    tab("Custom presets"); tab("Intelligent profiles"); tab("Search and pins"); tab("Workspace"); tab("History");
                 }
             }
             case "Details and position" -> {
@@ -182,9 +182,14 @@ final class Settings {
                 number("Flash strength",o.flash,1,100,v->o.flash=v);
                 for(String f:Options.fields) toggle(f,!o.hidden.contains(f),()->{ if(!o.hidden.remove(f)) o.hidden.add(f); });
             }
+            case "History" -> parent.timeline(this);
             case "Workspace" -> {
+                number("Accent hue (0 default)",o.accent,0,360,v->o.accent=v);
+                number("Panel opacity %",o.opacity,50,100,v->o.opacity=v);
+                add("Reset panel position",()->{o.panelWidth=0;o.inset=0;});
                 number("UI scale %",o.scale,70,150,v->o.scale=v);
                 toggle("Performance indicator",o.showFps,()->o.showFps=!o.showFps);
+                toggle("Bake static grades",o.bake,()->o.bake=!o.bake);
                 toggle("Adaptive quality",o.adaptive,()->o.adaptive=!o.adaptive);
             }
             case "Search and pins" -> {
@@ -228,6 +233,13 @@ final class Settings {
                 add("Aspect   "+List.of("16:9","1:1","4:3","21:9","9:16","Custom").get(o.ratio),()->o.ratio=(o.ratio+1)%6);
                 number("Width (0 uses toolbar)",o.customWidth,0,30720,v->o.customWidth=v);
                 number("Custom height",o.customHeight,64,30720,v->o.customHeight=v);
+                toggle("Keep ungraded photo",o.original,()->o.original=!o.original);
+                add("Output   "+List.of("PNG","JPEG","WebP").get(o.format),()->o.format=(o.format+1)%3);
+                number("Quality",o.quality,1,100,v->o.quality=v);
+                toggle("Remove mask color",o.transparent,()->o.transparent=!o.transparent);
+                add("Watermark   "+o.watermark,()->ask("Watermark text",o.watermark,v->o.watermark=v));
+                add("Logo   "+o.logo,()->ask("PNG in config/pixelshop",o.logo,v->o.logo=v));
+                add("Placement   "+Options.corners[o.waterCorner],()->o.waterCorner=(o.waterCorner+1)%4);
 
             }
         }

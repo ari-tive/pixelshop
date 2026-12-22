@@ -32,6 +32,13 @@ final class Gallery extends Screen {
     private DynamicTexture texture;
     private Future<?> job;
     private boolean loaded,expanded,exporting;
+    private String filter="All";
+    private void cycle() {
+        var categories=new java.util.ArrayList<>(java.util.List.of("All","Favorites"));
+        categories.addAll(new java.util.TreeSet<>(Pixelshop.current.options.albums.values()));
+        filter=categories.get((categories.indexOf(filter)+1)%categories.size());
+        refresh(null);
+    }
     private boolean showDetails=Pixelshop.current.options.details;
     private void flipCard() { showDetails=!showDetails; select(selected); rebuildWidgets(); }
     private void export() {
@@ -75,9 +82,14 @@ final class Gallery extends Screen {
         }
         int bottom=height-23;
         if(mode==Mode.BROWSE) {
+            if(Pixelshop.current.options.pro()) button(font.plainSubstrByWidth(filter,Math.max(40,width-268)),5,4,Math.min(100,width-258),this::cycle);
             button("Back",width-55,4,50,this::onClose);
             button("Refresh",width-119,4,60,()->refresh(selected==null?null:selected.path()));
             if(selected!=null) {
+                if(Pixelshop.current.options.pro()) button("Edit",60,bottom,47,()->{
+                    loaded=false;
+                    minecraft.gui.setScreen(new Editor(this,selected));
+                });
                 button("<",5,bottom,24,()->step(-1));
                 button(">",32,bottom,24,()->step(1));
                 button("View",width-178,bottom,50,()->expand(true));
@@ -101,6 +113,13 @@ final class Gallery extends Screen {
             Path next=null;
             if(mode==Mode.RENAME) next=selected.rename(name.getValue());
             else if(mode==Mode.DELETE) selected.delete();
+            var options=Pixelshop.current.options;
+            var album=options.albums.remove(selected.name());
+            boolean favorite=options.favorites.remove(selected.name());
+            if(next!=null) {
+                if(album!=null) options.albums.put(next.getFileName().toString(),album);
+                if(favorite) options.favorites.add(next.getFileName().toString());
+            }
             mode=Mode.BROWSE;
             refresh(next);
         } catch(IOException | RuntimeException e) {
@@ -113,6 +132,8 @@ final class Gallery extends Screen {
         error="";
         try {
             files=Photos.list(minecraft.gameDirectory.toPath().resolve("screenshots"));
+            var o=Pixelshop.current.options;
+            if(!filter.equals("All")) files.removeIf(p->filter.equals("Favorites")?!o.favorites.contains(p.name()):!filter.equals(o.albums.get(p.name())));
         } catch(IOException e) { files=List.of(); error="Could not read screenshots folder"; }
         select(files.stream().filter(f->f.path().equals(path)).findFirst().orElse(files.isEmpty()?null:files.getFirst()));
         rebuildWidgets();
@@ -175,7 +196,7 @@ final class Gallery extends Screen {
         } else g.centeredText(font,Component.literal(status),(left+width)/2,(top+bottom)/2,0xffced6df);
         if(!expanded) {
             g.fill(0,0,width,26,0xff22252b);
-            g.text(font,width<360?"Photos":"Photos / "+files.size(),8,9,0xff92c9ff,false);
+            if(!Pixelshop.current.options.pro()) g.text(font,width<360?"Photos":"Photos / "+files.size(),8,9,0xff92c9ff,false);
             g.fill(0,27,sidebar,height-27,0xff202328);
             for(int i=0;i<rows && scroll+i<files.size();i++) {
                 var file=files.get(scroll+i);

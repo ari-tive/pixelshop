@@ -19,6 +19,13 @@ Open **Settings** on the bottom bar. The first switch in the right inspector ena
 - **Photography** adds composition guides, a timer, burst count and output dimensions. Width zero uses the toolbar resolution. Custom height requires Custom aspect. A five-second minimum applies above 3840 × 2160.
 - **Workspace** controls UI scale, the FPS and renderer indicator and adaptive quality. Adaptive mode skips bloom, halation and depth blur under 30 FPS during play. Low-end mode skips these effects plus editor frost, histogram sampling and flicker. Bind Toggle grade bypass in Controls for instant comparison.
 
+### Editing and export
+
+- Open **Screenshots → Edit** in Professional mode. Use the same color tools and hold Compare to see the original grade. Photo tools provides rotation, mirror, symmetric crop, resize, a favorite flag, album assignment and optional image clipboard copy. The gallery's upper-left button cycles through All, Favorites and named albums. Choose **Save copy** or confirm overwrite twice. Click Done in the main editor to persist album and favorite changes.
+- The photo editor accepts PNGs up to 9 megapixels and 8192 pixels on either axis. Gallery previews use subsampling. The separate Details export supports larger pixelshop tiled PNGs by reading scanlines. Edited copies use PNG. Clipboard transfer requires desktop Java clipboard access.
+- Photography can keep an ungraded F8 original, add text or a PNG logo from `config/pixelshop/`, and remove a color using the mask RGB and radius. Processed exports up to 34 megapixels are saved alongside the clean graded PNG. JPEG and WebP support adjustable quality. WebP requires FFmpeg on the system path. Transparency uses PNG or WebP. Above the processing limit the original PNG is retained. The gallery lists PNGs.
+- Workspace adds panel opacity, accent hue, scale and an optional cached 32-point lookup for complex non-spatial grades. A lookup interpolates colors, so small differences are possible. Captures use the regular shader. Drag the inspector's top grip to move it or its left edge to resize. Click Adjustments to collapse the list. History keeps up to 80 grading checkpoints. The split preview handle appears when Split preview is above zero. Pro preset thumbnails sample the scene while the preset menu is open.
+
 ## Install
 
 Use Minecraft Java 26.2 with Java 25, Fabric Loader 0.20.1 and Fabric API 0.161.2+26.2. Place one locally built pixelshop JAR and Fabric API in the instance's `mods` folder. Replace any older pixelshop JAR. Mod Menu 20.0.5 is optional. Install on the client only.
@@ -100,7 +107,7 @@ Previews load in the background at up to 1920 × 1080. The original photo retain
 
 ## Development
 
-Run `./gradlew runClient` for a development instance. Use `./gradlew runClient -Pplaytest` only in a disposable development instance. This creates a world, writes test screenshots and changes the development instance's settings. The default test covers the 8K countdown, cancelling 32K, an unpaused 4K shot and gallery navigation. Add `-PlargePhotos` to finish the 32K shot instead of cancelling. The playtest entrypoint is excluded from normal builds.
+Run `./gradlew runClient` for a development instance. Use `./gradlew runClient -Pplaytest` only in a disposable development instance. This creates a world, writes test screenshots and changes the development instance's settings. The default test covers the 8K countdown, cancelling 32K, an unpaused 4K shot and gallery navigation. Add `-PlargePhotos` to finish the 32K shot instead of cancelling. Use `-Pplaytest -PliteCheck` for the Lite editor smoke test. Use `-Pplaytest -Pfeatures` for the professional workspace, screenshot themes, F8 outputs and gallery edit checks. The playtest entrypoint is excluded from normal builds.
 
 Add `-Pstudio` to exercise theme switching, color controls and preset selection. Add `-Pstudio -Pfull` to follow that with the default playtest.
 

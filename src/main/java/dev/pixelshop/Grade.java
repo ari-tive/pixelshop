@@ -149,6 +149,7 @@ final class Grade {
             Grade g = new Grade();
             g.read(obj);
             if(obj.has("options")) g.options=gson.fromJson(obj.get("options"),Options.class);
+            g.options.normalize();
             if(obj.has("fx")) g.fx=Effects.read(obj.get("fx"));
             if(obj.has("lut")) g.lut=obj.get("lut").getAsString();
             if(obj.has("appearance")) for(var look:Appearance.values())
@@ -159,6 +160,10 @@ final class Grade {
             if (k==8 || k==32) g.resolution=k;
             Grade preset = presets.get(obj.get("preset").getAsString());
             g.name = preset!=null && Arrays.equals(preset.values,g.values) ? preset.name : "Custom";
+            if(g.options.pro() && preset==null && obj.has("preset")) {
+                String name=obj.get("preset").getAsString();
+                if(name.length()<=48) g.name=name;
+            }
             return g;
         } catch (Exception e) { LoggerFactory.getLogger("pixelshop").warn("Cannot read settings",e); }
         return new Grade();
