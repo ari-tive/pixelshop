@@ -1,7 +1,7 @@
 plugins { id 'net.fabricmc.fabric-loom' version '1.18.4' }
 
 group = 'dev.pixelshop'
-version = '0.1.0-alpha.3'
+version = '0.1.0-alpha.4'
 
 repositories { maven { url = 'https://maven.terraformersmc.com/releases/' } }
 
@@ -32,6 +32,8 @@ if (project.hasProperty('playtest')) {
     tasks.named('runClient') {
         maxHeapSize='2048m'
         systemProperty 'pixelshop.largePhotos', project.hasProperty('largePhotos')
+        systemProperty 'pixelshop.studio', project.hasProperty('studio')
+        systemProperty 'pixelshop.full', project.hasProperty('full')
     }
 }
 processResources.inputs.property 'playtest', project.hasProperty('playtest')

@@ -2,7 +2,7 @@
 
 Color grading and high-resolution screenshots for Minecraft Java Edition **26.2** on **Fabric**.
 
-**Alpha.** The editor includes 12 [presets](src/main/resources/assets/pixelshop/presets.json), live world grading and 160 adjustable values. The HUD and editor keep their original colors.
+**Alpha.** The editor includes 12 [presets](src/main/resources/assets/pixelshop/presets.json), live world grading and 160 adjustable values. The HUD hides while editing and returns when you close the editor.
 
 ## Install
 
@@ -14,22 +14,29 @@ To build from source, run `./gradlew build` or `.\gradlew.bat build` on Windows 
 
 1. Join a world and press **Right Shift** to open the editor. Mod Menu opens the same screen from **pixelshop → Configure**.
 2. Click the current look at the top left to pick a preset. Start with **Neutral** to build a look from scratch.
-3. Adjust light, color, curves or grading wheels while watching the world preview. Changing a value switches the preset name to **Custom**.
+3. Pick a tool on the left and adjust its settings on the right. Changing a grading value switches the preset name to **Custom**.
 4. Hold **Compare** to see the original scene. Choose **Done** to save your settings or **Cancel** to restore the look you opened with.
 
 For a cool, muted look, choose **Cold**. Its starting values are Temperature −24, Tint +3, Saturation 92% and Contrast +6. Raise Saturation to 100% to keep the cooler colors at their original intensity.
 
-Scroll to reveal more controls. Drag a slider or a grading wheel, double-click a slider to reset it, or click its label and use the left and right arrow keys for fine adjustments. Curves use three adjustable points per channel. The Balance controls adjust red, green and blue separately in dark, middle and light tones. The configuration lives in `config/pixelshop.json`.
+Scroll to reveal more controls. Drag a slider or a grading wheel, double-click a slider to reset it, or click its label and use the left and right arrow keys for fine adjustments. The curved arrow beside a tool's heading resets that section. **Reset** in the top bar restores the entire grade to Neutral.
+
+### Appearance
+
+Open **Appearance** in the upper right to preview a theme. Choose **Glass** for cool translucent panels, **Iris** for violet, **Pearl** for a light workspace or **Graphite** for opaque charcoal panels without the blur pass. The center stays sharp. Changing the theme, histogram visibility or photo size keeps your grade and preset name intact. **Done** saves the changes in `config/pixelshop.json`. **Cancel** restores the previous settings.
+
+The editor is built into pixelshop. No extra UI library is required.
 
 ### Editing tips
 
 | Goal | Controls |
 | --- | --- |
-| Check brightness and clipping | Toggle **RGB** to show the world histogram. The left edge represents shadows and the right edge represents highlights. Leave it off to avoid extra GPU readbacks. |
-| Tint shadows and highlights separately | Open **Grading**. Drag around a wheel for hue and outward for saturation. Scroll down for luminance, blending and balance. |
-| Change one color | Open **Mixer**. Use the eight color bands or adjust Point Hue and Point Range, then change Point Shift or Point Chroma. |
-| Make a custom monochrome look | Set **Mapping → Mono Mix** to 100 and adjust each color's gray value. |
-| Map brightness to two colors | Under **Mapping**, choose Start and End RGB values and raise Gradient Mix. |
+| Check brightness and clipping | Click **Histogram** to collapse or expand the RGB graph. The left edge represents shadows and the right edge represents highlights. Collapse it to avoid extra GPU readbacks. |
+| Tint shadows and highlights separately | Open **Color grading**. Drag around a wheel for hue and outward for saturation. Scroll down for luminance, blending and balance. |
+| Adjust contrast | In **Tone curve**, select RGB or an individual channel. Drag one of the three points vertically or scroll down to use sliders. |
+| Change one color | Open **Color mixer**. Use the eight color bands or adjust Point Hue and Point Range, then change Point Shift or Point Chroma. |
+| Make a custom monochrome look | Set **Gradient map → Mono Mix** to 100 and adjust each color's gray value. |
+| Map brightness to two colors | Under **Gradient map**, choose Start and End RGB values and raise Gradient Mix. |
 | Add a film finish | Try **Effects → Grain**, Grain Size and a negative Vignette. Adjust Midpoint and Feather to change the edge falloff. |
 
 ## Presets
@@ -73,3 +80,5 @@ Previews load in the background at up to 1920 × 1080. The original photo retain
 ## Development
 
 Run `./gradlew runClient` for a development instance. Use `./gradlew runClient -Pplaytest` only in a disposable development instance. This creates a world, writes test screenshots and changes the development instance's settings. The default test covers the 8K countdown, cancelling 32K, an unpaused 4K shot and gallery navigation. Add `-PlargePhotos` to finish the 32K shot instead of cancelling. The playtest entrypoint is excluded from normal builds.
+
+Add `-Pstudio` to exercise theme switching, color controls and preset selection. Add `-Pstudio -Pfull` to follow that with the default playtest.

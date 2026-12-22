@@ -11,6 +11,12 @@ import java.nio.*;
 import java.util.Optional;
 
 final class Pass {
+    private static final RenderPipeline glass=RenderPipeline.builder()
+        .withLocation(Identifier.fromNamespaceAndPath("pixelshop","glass"))
+        .withVertexShader("core/screenquad")
+        .withFragmentShader(Identifier.fromNamespaceAndPath("pixelshop","core/glass"))
+        .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+        .withBindGroupLayout(BindGroupLayout.builder().withSampler("Scene").withSampler("InterfaceMask").build()).build();
     static final RenderPipeline pipeline = RenderPipeline.builder()
         .withLocation(Identifier.fromNamespaceAndPath("pixelshop","grade"))
         .withVertexShader("core/screenquad")
@@ -22,13 +28,29 @@ final class Pass {
     TextureTarget scratch;
     GpuBuffer settings;
 
+    private void prepare(RenderTarget target) {
+        if (scratch==null) scratch=new TextureTarget("pixelshop",target.width,target.height,false,target.getColorTexture().getFormat());
+        if (scratch.width!=target.width || scratch.height!=target.height) scratch.resize(target.width,target.height);
+    }
+    void frost(RenderTarget target,com.mojang.blaze3d.textures.GpuTextureView mask) {
+        prepare(target);
+        var encoder=RenderSystem.getDevice().createCommandEncoder();
+        encoder.copyTextureToTexture(target.getColorTexture(),scratch.getColorTexture(),0,0,0,0,0,target.width,target.height);
+        try(var pass=encoder.createRenderPass(()->"pixelshop glass",target.getColorTextureView(),Optional.empty())) {
+            pass.setPipeline(glass);
+            var sampler=RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+            pass.bindTexture("Scene",scratch.getColorTextureView(),sampler);
+            pass.bindTexture("InterfaceMask",mask,sampler);
+            pass.draw(3,1,0,0);
+        }
+    }
+
     void apply(RenderTarget target, Grade g, float x, float y, float w, float h) {
         if (g.neutral()) return;
         var device = RenderSystem.getDevice();
         if (settings==null) settings=device.createBuffer(()->"pixelshop settings",
             GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST,data.capacity());
-        if (scratch==null) scratch=new TextureTarget("pixelshop",target.width,target.height,false,target.getColorTexture().getFormat());
-        if (scratch.width!=target.width || scratch.height!=target.height) scratch.resize(target.width,target.height);
+        prepare(target);
         data.clear();
         for (int n:g.values) data.putFloat(n);
         data.putFloat(x).putFloat(y).putFloat(w).putFloat(h).flip();

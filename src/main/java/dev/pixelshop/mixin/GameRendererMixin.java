@@ -14,7 +14,7 @@ abstract class GameRendererMixin {
     }
 
     @Inject(method="renderItemInHand",at=@At("HEAD"),cancellable=true)
-    private void hideHand(CallbackInfo ci) { if(Pixelshop.capturing()) ci.cancel(); }
+    private void hideHand(CallbackInfo ci) { if(Pixelshop.capturing() || Pixelshop.editing()) ci.cancel(); }
 
     @Inject(method="render", at=@At(value="INVOKE",target="Lnet/minecraft/client/renderer/fog/FogRenderer;endFrame()V"))
     private void grade(CallbackInfo ci) { Pixelshop.render(); }

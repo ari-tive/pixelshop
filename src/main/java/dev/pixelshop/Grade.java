@@ -99,11 +99,15 @@ final class Grade {
 
     String name = "Neutral";
     int resolution = 4;
+    Appearance appearance=Appearance.Glass;
+    boolean histogram=true;
     int[] values = controls.stream().mapToInt(Control::start).toArray();
     Grade copy() {
         Grade g = new Grade();
         g.name = name;
         g.resolution = resolution;
+        g.appearance=appearance;
+        g.histogram=histogram;
         g.values = values.clone();
         return g;
     }
@@ -136,6 +140,9 @@ final class Grade {
             var obj = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
             Grade g = new Grade();
             g.read(obj);
+            if(obj.has("appearance")) for(var look:Appearance.values())
+                if(look.name().equals(obj.get("appearance").getAsString())) g.appearance=look;
+            if(obj.has("histogram")) g.histogram=obj.get("histogram").getAsBoolean();
             int k = obj.get("resolution").getAsInt();
             if (k==8 || k==32) g.resolution=k;
             Grade preset = presets.get(obj.get("preset").getAsString());
@@ -148,6 +155,8 @@ final class Grade {
         JsonObject obj = new JsonObject();
         obj.addProperty("preset",name);
         obj.addProperty("resolution",resolution);
+        obj.addProperty("appearance",appearance.name());
+        obj.addProperty("histogram",histogram);
         for (int i=0;i<values.length;i++) {
             Control c=controls.get(i);
             obj.addProperty(c.key,(double)values[i]/c.units);

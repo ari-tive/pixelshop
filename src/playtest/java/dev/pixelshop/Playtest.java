@@ -15,6 +15,45 @@ public class Playtest implements ClientModInitializer {
     long requested;
     boolean preview;
     net.minecraft.client.player.ClientInput input;
+    int frame;
+    private void studio(net.minecraft.client.Minecraft mc,Screen screen) {
+        String[] steps={"Color","Grading","Appearance","Iris","Curves","Appearance","Pearl","Light","Appearance","Graphite","Presets","Grayscale","Done"};
+        if(frame>0) {
+            String file="Studio-"+frame+"-"+steps[frame-1]+".png";
+            Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(),image->{
+                try(image) { image.writeToFile(Path.of(file)); }
+                catch(Exception ex) { throw new RuntimeException(ex); }
+            });
+        }
+        if(frame==2) {
+            var p=((Editor)screen).location("wheel0",.72,.69);
+            click(screen,p.x,p.y);
+            if(Pixelshop.current.values[20]==0) throw new AssertionError("Wheel");
+        }
+        if(frame==5) {
+            var p=((Editor)screen).location("curve2",.5,.5);
+            var event=new MouseButtonEvent(p.x,p.y,new MouseButtonInfo(0,0));
+            if(!screen.mouseClicked(event,false)) throw new AssertionError("Curve point");
+            var end=new MouseButtonEvent(p.x,p.y-9,new MouseButtonInfo(0,0));
+            screen.mouseDragged(end,0,-9);
+            screen.mouseReleased(end);
+            if(Pixelshop.current.values[71]<=128) throw new AssertionError("Curve drag");
+        }
+        click(screen,steps[frame++]);
+        if(frame==steps.length) {
+            Grade saved=Grade.load();
+            if(saved.appearance!=Appearance.Graphite || saved.values[11]!=0) throw new AssertionError("Appearance or preset");
+            System.out.println("STUDIO COMPLETE");
+            if(Boolean.getBoolean("pixelshop.full")) {
+                Pixelshop.current=new Grade();
+                mc.gui.setScreen(new Editor(null));
+            } else mc.stop();
+        }
+    }
+    private void click(Screen screen,String control) {
+        var p=((Editor)screen).location(control,.5,.5);
+        click(screen,p.x,p.y);
+    }
     private void click(Screen screen,int x,int y) {
         var event=new MouseButtonEvent(x,y,new MouseButtonInfo(0,0));
         if(!screen.mouseClicked(event,false)) throw new AssertionError("Missed control");
@@ -41,10 +80,12 @@ public class Playtest implements ClientModInitializer {
                     create.invoke(screen);
                 } else if (stage==2 && mc.level!=null && screen==null) {
                     stage++;
+                    if(Boolean.getBoolean("pixelshop.studio")) Pixelshop.current=Grade.presets.get("Golden Hour").copy();
                     var editor=new Editor(null);
                     editor.showHistogram=true;
                     mc.gui.setScreen(editor);
                 } else if (stage==3 && screen instanceof Editor) {
+                    if(Boolean.getBoolean("pixelshop.studio") && frame<13) { studio(mc,screen); return; }
                     var grades=new ArrayList<>(Grade.presets.values());
                     if (index>0) {
                         String name=grades.get(index-1).name;
@@ -54,19 +95,20 @@ public class Playtest implements ClientModInitializer {
                             catch(Exception ex) { throw new RuntimeException(ex); }
                         });
                     }
-                    if (index==grades.size()) { stage++; click(screen,85,10); }
+                    if (index==grades.size()) { stage++; click(screen,"Presets"); }
                     else Pixelshop.current=grades.get(index++).copy();
                 } else if(stage==4 && screen instanceof Editor) {
-                    click(screen,screen.width-50,108);
+                    click(screen,"Grayscale");
                     if (Pixelshop.current.values[11]!=0) throw new AssertionError("Grayscale");
                     stage++;
                 } else if(stage==5 && screen instanceof Editor) {
-                    click(screen,screen.width-85,189);
+                    var p=((Editor)screen).location("slider11",.65,.77);
+                    click(screen,p.x,p.y);
                     if (!Pixelshop.current.name.equals("Custom") || Pixelshop.current.values[11]==0)
                         throw new AssertionError("Custom");
-                    click(screen,screen.width-130,10);
+                    click(screen,"Undo");
                     if (!Pixelshop.current.name.equals("Grayscale")) throw new AssertionError("Undo");
-                    click(screen,screen.width-25,screen.height-12);
+                    click(screen,"Done");
                     if (!Grade.load().name.equals("Grayscale")) throw new AssertionError("Save");
                     stage++;
                 } else if(stage==6 && screen==null) {
@@ -101,7 +143,7 @@ public class Playtest implements ClientModInitializer {
                     mc.gui.setScreen(new Editor(null));
                     stage++;
                 } else if(stage==10 && screen instanceof Editor) {
-                    click(screen,25,screen.height-56);
+                    click(screen,"Screenshots");
                     stage++;
                 } else if(stage==11 && screen instanceof Gallery) {
                     if(!((Gallery)screen).ready()) return;
