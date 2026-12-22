@@ -54,7 +54,7 @@ final class GuiChecks {
             case 12 -> mc.gui.setScreen(null);
             case 13 -> {
                 System.out.println("GUI CHECKS COMPLETE");
-                mc.stop();
+                if(!Boolean.getBoolean("pixelshop.audit")) mc.stop();
             }
         }
     }

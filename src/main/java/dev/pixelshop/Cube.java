@@ -9,6 +9,22 @@ final class Cube {
     static DynamicTexture texture;
     static String loaded="";
     static int size;
+    static final java.util.List<String> builtins=java.util.List.of("Amber","Glacier","Faded film");
+    static void builtin(String name) {
+        var next=new DynamicTexture("pixelshop LUT",16,256,false);
+        for(int b=0;b<16;b++) for(int g=0;g<16;g++) for(int r=0;r<16;r++) {
+            int red=r*17,green=g*17,blue=b*17;
+            switch(name) {
+                case "Amber" -> {red=Math.min(255,red+24); green=Math.min(255,green+6); blue=blue*4/5;}
+                case "Glacier" -> {red=red*4/5; green=Math.min(255,green+7); blue=Math.min(255,blue+23);}
+                default -> {red=25+red*7/8;green=21+green*5/6;blue=35+blue*3/4;}
+            }
+            next.getPixels().setPixel(r,g+16*b,0xff000000|red<<16|green<<8|blue);
+        }
+        next.upload();
+        close();
+        texture=next; loaded=name; size=16;
+    }
     static Path path(String name) throws IOException {
         if(name.isBlank() || !name.equals(Path.of(name).getFileName().toString()) || name.contains(":") || name.contains(".."))
             throw new IOException("Use a file name only");
@@ -23,8 +39,9 @@ final class Cube {
     static void load(String name) throws IOException {
         if(loaded.equals(name)) return;
         if(name.isEmpty()) { close(); return; }
+        if(builtins.contains(name)) { builtin(name); return; }
         Path file=path(name);
-        if(!name.endsWith(".cube") || Files.size(file)>24000000) throw new IOException("Unsupported LUT");
+        if(!name.toLowerCase(java.util.Locale.ROOT).endsWith(".cube") || Files.size(file)>24000000) throw new IOException("Unsupported LUT");
         int n=0,count=0;
         int[] rgb=null;
         try(var reader=Files.newBufferedReader(file)) {

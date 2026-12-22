@@ -93,6 +93,7 @@ final class PhotoEdit implements AutoCloseable {
                 pass.draw(3,1,0,0);
             }
             if(!Pixelshop.compare) Pixelshop.pass.apply(target,Pixelshop.current,0,0,1,1);
+            if(editor.showHistogram) editor.histogram.sample(target);
             double scale=Math.min(w*.45/target.width,h*.69/target.height);
             int a=(int)(scale*target.width),b=(int)(scale*target.height),x=(int)(w*.43)-a/2,y=(h-b)/2;
             gui.blit(target.getColorTextureView(),sampler,x,y,x+a,y+b,0,1,1,0);

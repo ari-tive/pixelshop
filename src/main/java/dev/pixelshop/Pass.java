@@ -86,9 +86,9 @@ final class Pass {
 
     void apply(RenderTarget target, Grade g, float x, float y, float w, float h) {
         System.arraycopy(g.options.pro()?g.fx:Effects.defaults,0,active,0,24);
-        if(g.options.pro() && !g.lut.isEmpty() && !g.lut.equals(bad)) {
-            try { Cube.load(g.lut); active[23]=Cube.size; }
-            catch(Exception e) { bad=g.lut; }
+        if(g.options.pro() && !g.lut.isEmpty() && (!g.lut.equals(bad) || g.lut.equals(Cube.loaded))) {
+            try { Cube.load(g.lut); active[23]=Cube.size;bad=""; }
+            catch(Exception e) { bad=g.lut;g.lut=""; }
         }
         boolean reduced=g.options.fast() || (g.options.adaptive && net.minecraft.client.Minecraft.getInstance().getFps()<30);
         if(reduced && !Pixelshop.capturing()) {

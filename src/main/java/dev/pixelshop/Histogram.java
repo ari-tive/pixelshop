@@ -21,7 +21,7 @@ final class Histogram {
                     for(int c=0;c<3;c++) bins[c][((pixel>>(16-8*c))&255)*96/256]++;
                 }
                 revision++;
-                refresh=System.nanoTime()+900_000_000L;
+                refresh=System.nanoTime()+(Pixelshop.current.options.fast()?2_000_000_000L:900_000_000L);
             } finally { pending=false; }
         });
     }

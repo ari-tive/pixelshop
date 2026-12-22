@@ -61,7 +61,7 @@ final class Editor extends Screen {
     private Grade rendered;
     private static Grade grade() { return Pixelshop.current; }
     void backdrop(com.mojang.blaze3d.pipeline.RenderTarget target) {
-        if(photo==null && showHistogram && !grade().options.fast()) histogram.sample(target);
+        if(photo==null && showHistogram) histogram.sample(target);
         if(ui.texture!=null && grade().appearance.glass && !grade().options.fast()) Pixelshop.pass.frost(target,ui.texture.getTextureView());
     }
     Editor(Screen parent) {
@@ -241,7 +241,7 @@ final class Editor extends Screen {
         ui.text("Appearance",W-119,35,12,style.text,false,0);
         ui.icon("Down",W-36,35,style.sub);
         navigation();
-        if(settings==null) inspector(); else settings.draw(ui,left,right,bottom);
+        inspector();
         if(o.pro()) {
             if(region("Resize panel",left-6,74,10,bottom-80,()->resizing=true))
                 ui.box(left-3,85,3,bottom-100,2,alpha(style.accent,160));
@@ -279,7 +279,7 @@ final class Editor extends Screen {
         ui.box(cx-51,y,102,30,8,alpha(style.accent,Pixelshop.compare?80:comparing?45:20));
         ui.icon("Compare",cx-34,y+15,style.accent);
         ui.label("Compare",cx-19,y+15);
-        button("Settings",grade().options.pro()?"Pro settings":"Settings",W-323,y,122,30,settings!=null,()->settings("Settings"));
+        button("Settings","Settings",W-323,y,122,30,settings!=null && settings.page.equals("Settings"),()->settings("Settings"));
         button("Cancel","Cancel",W-192,y,78,30,false,this::onClose);
         button("Done",photo==null?"Done":"Save copy",W-106,y,82,30,true,this::done);
         if(!error.isEmpty()) ui.center(error,W/2,H/2,14,0xff6767,true);
@@ -299,6 +299,9 @@ final class Editor extends Screen {
             }
         }
     }
+    private int navOffset;
+    static final List<String> advanced=List.of("LUTs","Grading and masks","Cinematic effects","Photography",
+        "Custom presets","Intelligent profiles","Search and pins","Workspace","History");
     private void navigation() {
         boolean folding=grade().options.pro();
         ui.panel(12,69,144,folding && collapsed?36:bottom-69);
@@ -308,16 +311,31 @@ final class Editor extends Screen {
         }
         ui.text("ADJUSTMENTS",27,89,10,style.sub,true,0);
         if(folding && collapsed) return;
-        int spacing=Math.min(37,(bottom-109)/12);
-        for(int i=0;i<12;i++) {
-            if(Options.LITE && i>=2 && i<10) continue;
-            int y=102+(Options.LITE && i>=10?i-8:i)*spacing;
-            String tab=tools.get(i);
-            boolean active=settings==null && page.equals(tab),hot=region(tab,19,y,130,spacing,()->select(tab));
+        var rows=new ArrayList<>(Options.LITE?List.of("Light","Color","Filter","Effects"):tools);
+        if(folding) {
+            rows.addAll(2,advanced.subList(0,3));
+            rows.addAll(advanced.subList(3,advanced.size()));
+        }
+        int count=folding?Math.min(rows.size(),(bottom-110)/24):rows.size();
+        int spacing=Math.min(37,(bottom-109)/count);
+        navOffset=Math.clamp(navOffset,0,rows.size()-count);
+        for(int i=0;i<count;i++) {
+            String tab=rows.get(i+navOffset);
+            int y=102+i*spacing,id=tools.indexOf(tab);
+            boolean active=id>=0?settings==null && page.equals(tab):settings!=null && settings.page.equals(tab);
+            boolean hot=region(tab,19,y,130,spacing,()->{
+                if(id<0) { focused=-1;settings=new Settings(this,tab); }
+                else select(tab);
+            });
             if(active || hot) ui.box(19,y,130,spacing-1,8,alpha(active?style.accent:style.text,active?48:22));
             int ink=active?style.accent:style.text;
-            ui.icon(tab,35,y+spacing/2,ink);
-            ui.text(titles.get(i),52,y+spacing/2,12,ink,active,0);
+            if(id>=0) ui.icon(tab,35,y+spacing/2,ink);
+            else ui.dot(34,y+spacing/2,3,new Color(style.accent));
+            ui.text(id<0?tab:titles.get(id),id<0?44:52,y+spacing/2,id<0?11:12,ink,active,0);
+        }
+        if(count<rows.size()) {
+            int height=count*spacing;
+            ui.box(149,102+height*navOffset/rows.size(),3,height*count/rows.size(),2,alpha(style.accent,150));
         }
     }
     private void popover() {
@@ -357,8 +375,11 @@ final class Editor extends Screen {
     }
     private void inspector() {
         int w=right-left;
-        boolean chart=photo==null && showHistogram && !grade().options.fast() && minecraft.level!=null;
+        boolean chart=showHistogram;
         int panel=chart?159:109;
+        boolean available=minecraft.level!=null || photo!=null;
+        if(!available) panel=69;
+        if(available) {
         ui.panel(left,69,w,panel-79);
         ui.icon("Histogram",left+19,85,style.accent);
         ui.text("Histogram",left+36,85,12,style.text,true,0);
@@ -366,6 +387,8 @@ final class Editor extends Screen {
         ui.icon("Down",right-18,85,style.sub);
         region("Histogram",left,69,w,panel-79,()->{ showHistogram=!showHistogram; scroll=0; });
         if(chart) graph(left+14,99,w-28,41);
+        }
+        if(settings!=null) { settings.draw(ui,left,right,bottom,panel); return; }
         ui.panel(left,panel,w,bottom-panel);
         ui.icon(page,left+21,panel+20,style.accent);
         ui.text(titles.get(tools.indexOf(page)),left+39,panel+20,14,style.text,true,0);
@@ -562,7 +585,8 @@ final class Editor extends Screen {
         dragging=wheel=curve=-1; Pixelshop.compare=false; dirty=true; return true;
     }
     @Override public boolean mouseScrolled(double x,double y,double dx,double dy) {
-        if(settings!=null) settings.offset-=(int)Math.signum(dy);
+        if(grade().options.pro() && x*W/width<=156 && popup.isEmpty()) navOffset-=(int)Math.signum(dy)*2;
+        else if(settings!=null) settings.offset-=(int)Math.signum(dy);
         else if(popup.isEmpty()) scroll-=(int)Math.round(36*dy);
         dirty=true; return true;
     }

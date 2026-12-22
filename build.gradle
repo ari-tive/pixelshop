@@ -1,7 +1,7 @@
 plugins { id 'net.fabricmc.fabric-loom' version '1.18.4' }
 
 group = 'dev.pixelshop'
-version = '1.0.0-beta.2'
+version = '1.0.0-beta.3'
 
 repositories { maven { url = 'https://maven.terraformersmc.com/releases/' } }
 
@@ -36,8 +36,8 @@ assemble.dependsOn liteJar
 
 if (project.hasProperty('playtest')) {
     if (gradle.startParameter.taskNames != ['runClient']) throw new GradleException('Use playtest with runClient only')
-    processResources.inputs.property 'liteCheck', project.hasProperty('liteCheck')
-    if(project.hasProperty('liteCheck')) processResources.filesMatching('fabric.mod.json') {
+    processResources.inputs.property 'liteCheck', project.hasProperty('liteCheck') || project.hasProperty('liteAudit')
+    if(project.hasProperty('liteCheck') || project.hasProperty('liteAudit')) processResources.filesMatching('fabric.mod.json') {
         filter { it.replace('"name": "pixelshop"', '"name": "pixelshop Lite"') }
     }
     sourceSets.main.java.srcDir 'src/playtest/java'
@@ -47,6 +47,7 @@ if (project.hasProperty('playtest')) {
     tasks.named('runClient') {
         maxHeapSize='1152m'
         systemProperty 'pixelshop.liteCheck', project.hasProperty('liteCheck')
+        systemProperty 'pixelshop.audit', project.hasProperty('audit') || project.hasProperty('liteAudit')
         systemProperty 'pixelshop.features', project.hasProperty('features')
         jvmArgs '-XX:ActiveProcessorCount=2','-XX:+UseSerialGC'
         systemProperty 'pixelshop.largePhotos', project.hasProperty('largePhotos')

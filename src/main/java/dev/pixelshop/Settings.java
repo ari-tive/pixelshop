@@ -14,6 +14,7 @@ final class Settings {
     String page,message="",query="",prompt;
     int offset;
     String input="";
+    String lastLut="Amber";
     boolean replace;
     record Range(int min,int max,int value,IntConsumer set) {}
     final Map<Integer,Range> numbers=new HashMap<>();
@@ -23,6 +24,7 @@ final class Settings {
     Settings(Editor parent,String page) {
         this.parent=parent;
         this.page=page;
+        if(!g.lut.isEmpty()) lastLut=g.lut;
         if(page.startsWith("Value ")) value(Integer.parseInt(page.substring(6)));
     }
     void go(String next) { page=next; offset=0; message=""; prompt=null; drag=null; }
@@ -49,7 +51,7 @@ final class Settings {
     void back() {
         if(prompt!=null && !page.startsWith("Value ")) { prompt=null; message=""; }
         else if(page.equals("Settings") || page.startsWith("Value ")) parent.settings=null;
-        else if(page.equals("LUTs")) go("Grading and masks");
+        else if(Editor.advanced.contains(page)) parent.settings=null;
         else go("Settings");
     }
     void run(Runnable action) {
@@ -71,29 +73,29 @@ final class Settings {
         drag.set.accept((int)Math.round(drag.min+fraction*(drag.max-drag.min)));
     }
     String shorten(String text,int n) { return text.length()>n?text.substring(0,n-1)+"…":text; }
-    void draw(Canvas ui,int left,int right,int bottom) {
+    void draw(Canvas ui,int left,int right,int bottom,int panel) {
         var style=ui.style;
         int w=right-left,x=left+11;
-        ui.panel(left,69,w,bottom-69);
-        ui.icon("Balance",left+22,91,style.accent);
-        ui.text(page.startsWith("Value ")?"Adjustment":page,left+39,91,14,style.text,true,0);
-        parent.button("Settings back",page.equals("Settings") && prompt==null?"Close":"Back",right-62,78,52,25,false,this::back);
-        ui.line(x,110,right-11,110,alpha(style.text,40),1);
+        ui.panel(left,panel,w,bottom-panel);
+        ui.icon("Balance",left+22,panel+22,style.accent);
+        ui.text(page.startsWith("Value ")?"Adjustment":page,left+39,panel+22,14,style.text,true,0);
+        parent.button("Settings back",(page.equals("Settings") || Editor.advanced.contains(page)) && prompt==null?"Close":"Back",right-62,panel+9,52,25,false,this::back);
+        ui.line(x,panel+41,right-11,panel+41,alpha(style.text,40),1);
         if(prompt!=null) {
-            ui.text(shorten(prompt,35),x+4,136,12,style.sub,true,0);
-            ui.box(x,154,w-22,33,7,alpha(style.accent,replace?60:25));
-            ui.text((input.length()>30?"…"+input.substring(input.length()-30):input)+"|",x+9,170,13,style.text,false,0);
-            parent.button("Apply value","Apply",x,200,w-22,29,true,this::submit);
-            ui.text("Enter to apply   ·   Esc to cancel",x+5,248,11,style.sub,false,0);
+            ui.text(shorten(prompt,35),x+4,panel+67,12,style.sub,true,0);
+            ui.box(x,panel+85,w-22,33,7,alpha(style.accent,replace?60:25));
+            ui.text((input.length()>30?"…"+input.substring(input.length()-30):input)+"|",x+9,panel+101,13,style.text,false,0);
+            parent.button("Apply value","Apply",x,panel+131,w-22,29,true,this::submit);
+            ui.text("Enter to apply   ·   Esc to cancel",x+5,panel+179,11,style.sub,false,0);
         } else {
             items.clear(); numbers.clear(); populate();
-            int count=Math.max(1,(bottom-152)/35);
+            int count=Math.max(1,(bottom-panel-83)/35);
             offset=Math.clamp(offset,0,Math.max(0,items.size()-count));
             start=x+8; width=w-39;
             for(int i=offset;i<Math.min(offset+count,items.size());i++) {
                 Action action=items.get(i);
                 String label=action.label;
-                int y=116+(i-offset)*35;
+                int y=panel+47+(i-offset)*35;
                 Range range=numbers.get(i);
                 boolean hot=parent.region("option"+i,x,y,w-22,33,()->{
                     if(range!=null && parent.my>=y+19) { parent.checkpoint(); drag=range;move(parent.mx); }
@@ -139,6 +141,15 @@ final class Settings {
         if(name.isEmpty()) map.remove(key);
         else attempt(()->{ Library.read(name); map.put(key,name); });
     }
+    void lut(String name) {
+        attempt(()->{
+            Cube.load(name);
+            parent.checkpoint();
+            if(!name.isEmpty()) lastLut=name;
+            g.lut=name;
+            g.name="Custom";
+        });
+    }
     void presets() {
         add("Save current as…",()->ask("Save preset","",name->attempt(()->{Library.save(name,g);g.name=name;})));
         add("Open preset and LUT folder",()->attempt(()->{
@@ -171,10 +182,7 @@ final class Settings {
                 toggle("Screenshot details",o.details,()->o.details=!o.details);
                 tab("Details and position");
                 toggle("Low-end mode",o.performance,()->o.performance=!o.performance);
-                if(o.pro()) {
-                    tab("Grading and masks"); tab("Cinematic effects"); tab("Photography");
-                    tab("Custom presets"); tab("Intelligent profiles"); tab("Search and pins"); tab("Workspace"); tab("History");
-                }
+
             }
             case "Details and position" -> {
                 add("Position   "+Options.corners[o.corner],()->o.corner=(o.corner+1)%4);
@@ -214,7 +222,6 @@ final class Settings {
                 if(page.startsWith("Grading")) {
                     for(String tool:List.of("Auto exposure","Auto color","Color picker","White balance eyedropper"))
                         add(tool,()->{ parent.pick(this,tool); });
-                    add("LUT   "+(g.lut.isEmpty()?"Off":g.lut)+"   ›",()->go("LUTs"));
                 }
                 for(int i=0;i<Effects.names.length;i++) {
                     if((i>=8 && i!=21)!=page.startsWith("Cinematic")) continue;
@@ -223,8 +230,14 @@ final class Settings {
                 }
             }
             case "LUTs" -> {
-                add("Off",()->g.lut="");
-                for(String name:Library.entries(".cube")) add(name,()->attempt(()->{Cube.load(name);g.lut=name;g.name="Custom";}));
+                toggle("Apply LUT",!g.lut.isEmpty(),()->lut(g.lut.isEmpty()?lastLut:""));
+                for(String name:Cube.builtins) add(name+(name.equals(g.lut)?"   Active":""),()->lut(name));
+                add("Open .cube folder",()->attempt(()->{
+                    java.nio.file.Files.createDirectories(Cube.folder);
+                    net.minecraft.util.Util.getPlatform().openPath(Cube.folder);
+                }));
+                add("Refresh imported LUTs",()->{ if(!g.lut.isEmpty()) {Cube.close();lut(g.lut);} });
+                for(String name:Library.entries(".cube")) add(name+(name.equals(g.lut)?"   Active":""),()->lut(name));
             }
             case "Photography" -> {
                 add("Grid   "+List.of("Off","Thirds","Golden ratio","Center").get(o.grid),()->o.grid=(o.grid+1)%4);

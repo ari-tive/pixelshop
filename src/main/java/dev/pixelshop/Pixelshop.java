@@ -42,14 +42,14 @@ public final class Pixelshop implements ClientModInitializer {
         }
         if(mc.gui.screen() instanceof Picker picker) { picker.sample(mc.gameRenderer.mainRenderTarget()); return; }
         if(mc.gui.screen() instanceof Capture capture) capture.capture(mc.gameRenderer.mainRenderTarget());
-        else if (!bypassed && !compare && !current.includeGui && mc.level!=null) pass.apply(mc.gameRenderer.mainRenderTarget(),current,0,0,1,1);
+        else if (!bypassed && !compare && (!current.includeGui || editing()) && mc.level!=null) pass.apply(mc.gameRenderer.mainRenderTarget(),current,0,0,1,1);
         if(mc.gui.screen() instanceof Editor editor && mc.level!=null)
             editor.backdrop(mc.gameRenderer.mainRenderTarget());
     }
     public static void beforePresent() {
         if(bypassed || current==null || !current.includeGui || compare) return;
         var mc=Minecraft.getInstance();
-        if(!mc.isGameLoadFinished() || capturing() || mc.gui.screen() instanceof Gallery || mc.gui.screen() instanceof Picker || mc.gui.screen() instanceof Editor editor && editor.photo!=null) return;
+        if(!mc.isGameLoadFinished() || capturing() || mc.gui.screen() instanceof Gallery || mc.gui.screen() instanceof Picker || editing()) return;
         var target=mc.gameRenderer.mainRenderTarget();
         if(target.getColorTextureView()!=null) pass.apply(target,current,0,0,1,1);
     }

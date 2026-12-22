@@ -2,22 +2,22 @@
 
 Color grading and high-resolution screenshots for Minecraft Java Edition **26.2** on **Fabric**.
 
-**Version 1 · Beta 2 development** includes 12 [presets](src/main/resources/assets/pixelshop/presets.json), live color grading and 160 adjustable values. The HUD hides while editing and returns when you close the editor.
+**Version 1 · Beta 3 development** includes 12 [presets](src/main/resources/assets/pixelshop/presets.json), live color grading and 160 adjustable values. The HUD hides while editing and returns when you close the editor.
 
-Builds include two alternatives with the same mod ID. Install only one. **pixelshop Lite** exposes Light, Color, Photo filter and Effects, built-in looks and the gallery. It skips editor blur and histogram sampling and uses `pixelshop-lite.json`. Full starts in Normal mode. Open **Settings → Professional mode** to reveal advanced controls. Use Back and Done to save.
+Builds include two alternatives with the same mod ID. Install only one. **pixelshop Lite** exposes Light, Color, Photo filter and Effects, built-in looks and the gallery. It skips editor blur, refreshes the open histogram every two seconds and uses `pixelshop-lite.json`. Full starts in Normal mode. Open **Settings → Professional mode** to reveal advanced controls. Use Back and Done to save.
 
 **Screenshot flicker** and **Screenshot details** start enabled in both editions. F2 and F8 flash the screen after a successful save. **Details appear only on photos**, never on the live HUD. The original PNG stays clean. A matching `.pixelshop.json` stores the enabled fields so you can switch **Details on/off** in Screenshots without duplicating a large image. The default setting controls gallery visibility. Disable individual fields under **Settings → Details and position** before capture to exclude them from the file. Coordinates are included by default. Only share the clean PNG if the location is private. **Export** creates a second PNG with the current theme and visible fields baked in.
 
 ### Professional workspace
 
-Open **Settings** on the bottom bar. The first switch in the right inspector enables Professional mode. Scroll the inspector or use its arrows. The toolbar, preview and adjustments stay in place. Click a setting's value to type, press Enter to apply or Escape to go back. Click Done to save. Right-click an adjustment to pin it. Search and pins lets you find any of the 160 adjustments.
+Open **Settings** on the bottom bar. The first switch in the right inspector enables Professional mode. Professional tools appear alongside the original tools in **Adjustments** on the left. Scroll that list to reach additional tools. The histogram stays above the controls on the right. Scroll those controls or use the arrows. The toolbar, preview and adjustments stay in place. Click a setting's value to type, press Enter to apply or Escape to go back. Click Done to save. Right-click an adjustment to pin it. Search and pins lets you find any of the 160 adjustments.
 
 - **Grading and masks** includes auto exposure, neutral balance, scene sampling, filter intensity, RGB distance and luminance masks, clipping warnings and split preview. The picker reports RGB, hex and HSL and sets the mask target. Increase the radius to enable the mask.
 - **Cinematic effects** includes bloom, color fringing, scratches, dust, halation, lens distortion, sharpening, depth blur, dithering, duotone and letterboxing. Depth depends on the renderer. F8 omits split preview, clipping warnings and lens distortion to keep tile edges aligned.
-- **Custom presets** saves, duplicates and renames looks. Share `.look.json` files in `config/pixelshop/`. Place standard 0–1 domain RGB `.cube` LUTs with 2–64 samples per axis there too. Open Grading and masks → LUT to select one. Assign preset names to four shortcuts and bind their keys in Minecraft Controls.
+- **Custom presets** saves, duplicates and renames looks. Share `.look.json` files in `config/pixelshop/`. Place standard 0–1 domain RGB `.cube` LUTs with 2–64 samples per axis there too. Choose **Adjustments → LUTs** and turn on **Apply LUT**. Amber, Glacier and Faded film work immediately. Choosing a look switches it on. Scroll to **Open .cube folder** and **Refresh imported LUTs** for local files. Assign preset names to four shortcuts and bind their keys in Minecraft Controls.
 - **Intelligent profiles** matches the current server or world, biome, weather, day or night, then dimension in that order. Enter a preset name on a matching row. Clear it to remove the rule. The transition interpolates numeric settings.
 - **Photography** adds composition guides, a timer, burst count and output dimensions. Width zero uses the toolbar resolution. Custom height requires Custom aspect. A five-second minimum applies above 3840 × 2160.
-- **Workspace** controls UI scale, the FPS and renderer indicator and adaptive quality. Adaptive mode skips bloom, halation and depth blur under 30 FPS during play. Low-end mode skips these effects plus editor frost, histogram sampling and flicker. Bind Toggle grade bypass in Controls for instant comparison.
+- **Workspace** controls UI scale, the FPS and renderer indicator and adaptive quality. Adaptive mode skips bloom, halation and depth blur under 30 FPS during play. Low-end mode skips these effects plus editor frost and flicker. The histogram remains available and samples every two seconds while expanded. Bind Toggle grade bypass in Controls for instant comparison.
 
 ### Editing and export
 
@@ -45,7 +45,7 @@ Scroll to reveal more controls. Drag a slider or a grading wheel, double-click a
 
 ### Include GUI
 
-Check **Include GUI** in the top bar and choose **Done** to apply the grade to the entire game frame, including the hotbar, boss bars, chat, custom screens and the editor. Uncheck it to grade only the world. The default is off, including when upgrading from alpha. Switching presets keeps your choice.
+Check **Include GUI** in the top bar and choose **Done** to apply the grade to the entire game frame, including the hotbar, boss bars, chat and custom Minecraft screens. The pixelshop editor, picker, gallery and capture interface retain their own colors. Uncheck it to grade only the world. The default is off, including when upgrading from alpha. Switching presets keeps your choice.
 
 HUDs drawn into Minecraft's main frame before presentation are included. Overlays drawn later or in a separate window are outside the filter. Lunar Client and Feather Client have not been verified. High-resolution F8 photos still exclude the HUD.
 
@@ -110,5 +110,7 @@ Previews load in the background at up to 1920 × 1080. The original photo retain
 Run `./gradlew runClient` for a development instance. Use `./gradlew runClient -Pplaytest` only in a disposable development instance. This creates a world, writes test screenshots and changes the development instance's settings. The default test covers the 8K countdown, cancelling 32K, an unpaused 4K shot and gallery navigation. Add `-PlargePhotos` to finish the 32K shot instead of cancelling. Use `-Pplaytest -PliteCheck` for the Lite editor smoke test. Use `-Pplaytest -Pfeatures` for the professional workspace, screenshot themes, F8 outputs and gallery edit checks. The playtest entrypoint is excluded from normal builds.
 
 Add `-Pstudio` to exercise theme switching, color controls and preset selection. Add `-Pstudio -Pfull` to follow that with the default playtest.
+
+Use `-Pplaytest -Paudit` for Full or `-Pplaytest -PliteAudit` for Lite. These runs create disposable files and a world in the development instance. They compare GPU output for individual controls, exercise the gallery and check settings in-game. Look for AUDIT results and completion markers in the client log.
 
 Use `-Pplaytest -PguiChecks` to compare HUD and custom screen captures with Include GUI off and on.

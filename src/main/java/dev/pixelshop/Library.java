@@ -33,7 +33,7 @@ final class Library {
     static List<String> entries(String extension) {
         try(var stream=Files.list(Files.createDirectories(Cube.folder))) {
             return stream.filter(p->Files.isRegularFile(p,LinkOption.NOFOLLOW_LINKS)).map(p->p.getFileName().toString())
-                .filter(n->n.endsWith(extension)).sorted().toList();
+                .filter(n->n.toLowerCase(Locale.ROOT).endsWith(extension)).sorted().toList();
         } catch(IOException ex) { return List.of(); }
     }
     static void apply(Grade dest,Grade src) {

@@ -11,7 +11,12 @@ import java.nio.file.*;
 import java.util.*;
 
 public class Playtest implements ClientModInitializer {
-    int tick, stage, index;
+    int tick, stage, index,checks;
+    final RenderAudit audit=new RenderAudit();
+    final InteractionAudit interactions=new InteractionAudit();
+    boolean interacted;
+    boolean rendered,guiDone,uiDone,extended;
+    final boolean auditing=Boolean.getBoolean("pixelshop.audit");
     final GuiChecks guiChecks=new GuiChecks();
     long requested;
     boolean preview;
@@ -66,7 +71,13 @@ public class Playtest implements ClientModInitializer {
                 if (++tick>18000) throw new AssertionError("Timeout");
                 var screen=mc.gui.screen();
                 if (tick%200==0) System.out.println("TEST "+stage+" "+screen);
-                if (tick<60 || tick%10!=0 || mc.gui.overlay()!=null) return;
+                if (tick<60 || mc.gui.overlay()!=null) return;
+                if(auditing && screen instanceof TitleScreen && !rendered) {
+                    rendered=audit.tick(mc);
+                    if(rendered) FileAudit.run();
+                    return;
+                }
+                if(tick%10!=0) return;
                 if (stage==0 && screen!=null && screen.getClass().getSimpleName().equals("AccessibilityOnboardingScreen")) {
                     mc.gui.setScreen(new TitleScreen());
                 } else if(Boolean.getBoolean("pixelshop.liteCheck") && screen instanceof TitleScreen) {
@@ -96,7 +107,66 @@ public class Playtest implements ClientModInitializer {
                     create.setAccessible(true);
                     stage++;
                     create.invoke(screen);
-                } else if (stage==2 && mc.level!=null && Boolean.getBoolean("pixelshop.features") && (screen==null || index>0)) {
+                } else if(stage==2 && auditing && !guiDone && mc.level!=null && (screen==null || checks>0)) {
+                    guiChecks.tick(mc,key->click(screen,key));
+                    if(++checks==14) {guiDone=true;checks=0;}
+                } else if(stage==2 && auditing && !uiDone && mc.level!=null && (screen==null || checks>0)) {
+                    switch(checks++) {
+                        case 0 -> {
+                            Pixelshop.current=new Grade();
+                            Pixelshop.current.histogram=false;
+                            Pixelshop.current.options.performance=true;
+                            mc.gui.setScreen(new Editor(null));
+                        }
+                        case 1 -> click(screen,"Histogram");
+                        case 3 -> {
+                            var e=(Editor)screen;
+                            if(!e.showHistogram || e.histogram.revision==0) throw new AssertionError("No low-end histogram");
+                            click(screen,"Settings");
+                        }
+                        case 4 -> {
+                            var e=(Editor)screen;
+                            if(Options.LITE) {
+                                if(e.settings.items.stream().anyMatch(a->a.label().contains("Professional"))) throw new AssertionError("Pro in Lite");
+                            } else click(screen,"option0");
+                        }
+                        case 5 -> {
+                            if(!Options.LITE) click(screen,"LUTs");
+                            else click(screen,"Settings back");
+                        }
+                        case 6 -> {if(!Options.LITE) click(screen,"option0");}
+                        case 7 -> {
+                            if(!Options.LITE) {
+                                if(!Pixelshop.current.lut.equals("Amber")) throw new AssertionError("Enable LUT");
+                                click(screen,"option2");
+                            }
+                        }
+                        case 8 -> {
+                            if(!Options.LITE && !Pixelshop.current.lut.equals("Glacier")) throw new AssertionError("Select LUT");
+                            Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(),image->{
+                                try(image) {image.writeToFile(Path.of(Options.LITE?"Lite-panel.png":"Full-panel.png"));}
+                                catch(Exception ex) {throw new RuntimeException(ex);}
+                            });
+                        }
+                        case 9 -> {if(!Options.LITE) click(screen,"option0");}
+                        case 10 -> {
+                            if(!Pixelshop.current.lut.isEmpty()) throw new AssertionError("Disable LUT");
+                            if(!Options.LITE) click(screen,"Presets");
+                        }
+                        case 12 -> {
+                            if(!Options.LITE) click(screen,"Neutral");
+                            else click(screen,"Color");
+                        }
+                        case 13 -> click(screen,"Cancel");
+                        case 14 -> {
+                            System.out.println("AUDIT UI COMPLETE "+(Options.LITE?"Lite":"Full"));
+                            uiDone=true;checks=0;
+                        }
+                    }
+                } else if(stage==2 && auditing && !interacted && mc.level!=null) {
+                    interacted=interactions.tick(mc,screen,key->click(screen,key));
+                    if(interacted) System.out.println("AUDIT interactions complete");
+                } else if (stage==2 && mc.level!=null && (Boolean.getBoolean("pixelshop.features") || extended) && (screen==null || index>0)) {
                     if(index==0) {
                         Pixelshop.current=new Grade();
                         Pixelshop.current.appearance=Appearance.Iris;
@@ -124,8 +194,11 @@ public class Playtest implements ClientModInitializer {
                         var g=Pixelshop.current;
                         g.fx[8]=30; g.fx[9]=30; g.fx[15]=15;
                     } else if(index==11) {
+                        Feedback.last=null;
                         Screenshot.grab(mc,false);
-                    } else if(index==15) {
+                    } else if(index>=15 && index<60 && Feedback.last==null) {
+                        // Wait for the vanilla writer to finish before selecting the new file.
+                    } else if(index>=15 && Feedback.last!=null && Feedback.start!=0 && !Feedback.last.getFileName().toString().startsWith("pixelshop_")) {
                         if(Feedback.last==null || Feedback.read(Feedback.last).isEmpty() || !Feedback.lines.containsKey("Coordinates")) throw new AssertionError("F2 details");
                         var entry=Photos.list(Feedback.last.getParent()).stream().filter(p->p.path().equals(Feedback.last)).findFirst().orElseThrow();
                         var colors=new HashSet<Integer>();
@@ -135,7 +208,7 @@ public class Playtest implements ClientModInitializer {
                             var path=Path.of(theme+"-details.png");
                             Files.copy(Export.copy(entry,test,true),path,StandardCopyOption.REPLACE_EXISTING);
                             var stamped=javax.imageio.ImageIO.read(path.toFile());
-                            colors.add(stamped.getRGB(50,17));
+                            colors.add(stamped.getRGB(stamped.getWidth()/14,stamped.getHeight()/12));
                         }
                         if(colors.size()!=4) throw new AssertionError("Theme mismatch");
                         var renamed=entry.rename("pixelshop-test-"+System.currentTimeMillis());
@@ -143,6 +216,7 @@ public class Playtest implements ClientModInitializer {
                         var renamedEntry=Photos.list(renamed.getParent()).stream().filter(p->p.path().equals(renamed)).findFirst().orElseThrow();
                         renamedEntry.rename(entry.stem());
                         Feedback.start=0;
+                        index=60;
                         Capture.request(mc);
                     } else if(index>17 && screen==null && Feedback.start!=0) {
                         if(!Feedback.lines.get("Resolution").startsWith("1280")) throw new AssertionError("F8 details");
@@ -218,7 +292,10 @@ public class Playtest implements ClientModInitializer {
                     if(mc.player.input!=input) throw new AssertionError("Input not restored");
                     Pixelshop.current.resolution=32;
                     Capture.start(mc);
-                    if (!(mc.gui.screen() instanceof Capture)) throw new AssertionError("32K did not open");
+                    if (!(mc.gui.screen() instanceof Capture)) {
+                        if(!auditing || Files.getFileStore(mc.gameDirectory.toPath()).getUsableSpace()>1700000000L) throw new AssertionError("32K did not open");
+                        System.out.println("AUDIT 32K insufficient disk guard");
+                    }
                     stage++;
                 } else if(stage==8 && screen instanceof Capture && !Boolean.getBoolean("pixelshop.largePhotos")) {
                     screen.onClose();
@@ -255,7 +332,9 @@ public class Playtest implements ClientModInitializer {
                     stage++;
                 } else if(stage==15 && screen instanceof Editor) {
                     System.out.println("PLAYTEST COMPLETE");
-                    mc.stop();
+                    if(auditing && !Options.LITE) {
+                        screen.onClose(); extended=true; stage=2;index=0;
+                    } else mc.stop();
                 }
             } catch(Throwable e) { e.printStackTrace(); mc.stop(); }
         });
