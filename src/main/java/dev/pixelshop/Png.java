@@ -10,6 +10,9 @@ final class Png implements AutoCloseable {
     private final Deflater deflater=new Deflater(1);
     private final byte[] buffer=new byte[65536];
     private final int stride;
+    private final byte[] scanline;
+    private final byte[] thumb;
+    private final int step,height;
     private int remaining;
     private final Path path;
     private final FileStore store;
@@ -19,7 +22,12 @@ final class Png implements AutoCloseable {
         this.path=path;
         store=Files.getFileStore(path.toAbsolutePath().getParent());
         PhotoStorage.check(store,path);
-        stride=width*3;
+        stride=Math.multiplyExact(width,3);
+        this.height=height;
+        scanline=new byte[stride+1];
+        scanline[0]=1;
+        step=width/1280;
+        thumb=ExtremePng.supports(width,height)?new byte[ExtremePng.BYTES]:null;
         remaining=height;
         out=new DataOutputStream(new BufferedOutputStream(Files.newOutputStream(path)));
         try {
@@ -48,10 +56,16 @@ final class Png implements AutoCloseable {
     }
     void rows(byte[] rgb,int count) throws IOException {
         if (count>remaining) throw new IOException("Too many rows");
-        byte[] scanline=new byte[stride+1];
-        scanline[0]=1;
         for(int row=0;row<count;row++) {
             int start=row*stride;
+            int y=height-remaining+row;
+            if(thumb!=null && y%step==step/2) {
+                int j=y/step*1280*3;
+                for(int x=step/2;x<stride/3;x+=step) {
+                    int i=start+x*3;
+                    thumb[j++]=rgb[i]; thumb[j++]=rgb[i+1]; thumb[j++]=rgb[i+2];
+                }
+            }
             for(int x=0;x<stride;x++)
                 scanline[x+1]=(byte)(rgb[start+x]-(x<3?0:rgb[start+x-3]));
             deflater.setInput(scanline);
@@ -61,6 +75,7 @@ final class Png implements AutoCloseable {
         if(remaining==0) {
             deflater.finish();
             while(!deflater.finished()) flushBlock();
+            if(thumb!=null) chunk("psTH",thumb,thumb.length);
             chunk("IEND",buffer,0);
         }
     }

@@ -48,7 +48,15 @@ final class Capture extends Screen {
     private static int remainingShots;
     static void request(Minecraft mc) {
         var o=Pixelshop.current.options;
-        remainingShots=o.pro()?Math.clamp(o.burst,1,10)-1:0;
+        if(pending==null && o.extremeEnabled()) {
+            mc.gui.setScreen(new ExtremeConfirm(mc,Pixelshop.current));
+            return;
+        }
+        schedule(mc);
+    }
+    static void schedule(Minecraft mc) {
+        var o=Pixelshop.current.options;
+        remainingShots=o.pro() && !o.extremeEnabled()?Math.clamp(o.burst,1,10)-1:0;
         int delay=Math.max(o.width(Pixelshop.current)>3840 || o.height(Pixelshop.current)>2160?5:0,o.pro()?o.timer:0);
         if(pending!=null) {
             pending=null;
@@ -75,14 +83,18 @@ final class Capture extends Screen {
         }
         var g=Pixelshop.current;
         int width=g.options.width(g),height=g.options.height(g);
-        var target=mc.gameRenderer.mainRenderTarget();
-        int tiles=Math.ceilDiv(width,Math.max(1,target.width-2*PAD))*
-            Math.ceilDiv(height,Math.max(1,stripHeight(target.height,width)));
-        long seconds=Math.max(1,Math.round(tiles*secondsPerTile));
+        long seconds=estimate(mc,width,height);
         mc.gui.hud.setOverlayMessage(Component.literal(width+"×"+height+" in "+remaining+"s · Movement locks ~"+seconds+"s · Press again to cancel"),false);
     }
+    static long estimate(Minecraft mc,int width,int height) {
+        var target=mc.gameRenderer.mainRenderTarget();
+        long tiles=(long)Math.ceilDiv(width,Math.max(1,target.width-2*PAD))*
+            Math.ceilDiv(height,Math.max(1,stripHeight(target.height,width)));
+        return Math.max(1,Math.round(tiles*secondsPerTile));
+    }
     private static int stripHeight(int height,int width) {
-        return Math.min(height-2*PAD,Math.max(128,48*1024*1024/(3*width)));
+        long budget=width>30720?Math.clamp(Runtime.getRuntime().maxMemory()/10,48L<<20,176L<<20):48L<<20;
+        return Math.min(height-2*PAD,(int)(budget/(3L*width)));
     }
 
     static void start(Minecraft mc) {
@@ -210,7 +222,7 @@ final class Capture extends Screen {
                 if(complete) {
                     Files.move(temp,file);
                     Path output=file;
-                    try { output=Output.finish(file,grade,w,h); }
+                    try { if(!grade.options.extremeEnabled()) output=Output.finish(file,grade,w,h); }
                     catch(IOException ex) { minecraft.execute(()->minecraft.gui.hud.setOverlayMessage(Component.literal("Clean PNG saved · "+ex.getMessage()),false)); }
                     Path saved=output;
 
@@ -243,11 +255,12 @@ final class Capture extends Screen {
         int cx=width/2,cy=height-65,total=cols*rows;
         g.fill(cx-121,cy-45,cx+121,cy+31,0xb5191b20);
         g.centeredText(font,Component.literal("pixelshop   /   "+w+" × "+h),cx,cy-37,0xff83bcff);
-        String eta=tile<2?"Estimating time":("About "+(long)Math.ceil((System.nanoTime()-start)*1e-9*(total-tile)/tile)+" s left");
+        long seconds=tile<2?0:(long)Math.ceil((System.nanoTime()-start)*1e-9*(total-tile)/tile);
+        String eta=tile<2?"Estimating time":seconds>=60?"~"+Math.ceilDiv(seconds,60)+" min left":"~"+seconds+" s left";
         g.centeredText(font,Component.literal("Movement locked   ·   "+eta),cx,cy-15,0xffffffff);
         g.fill(cx-100,cy,cx+100,cy+3,0xff414652);
-        g.fill(cx-100,cy,cx-100+tile*200/total,cy+3,0xff83bcff);
-        g.centeredText(font,Component.literal(tile+" / "+total+" tiles   ·   Esc to cancel"),cx,cy+13,0xffb0bbcc);
+        g.fill(cx-100,cy,cx-100+(int)(tile*200L/total),cy+3,0xff83bcff);
+        g.centeredText(font,Component.literal((tile*100L/total)+"%   ·   "+tile+"/"+total+"   ·   Esc to cancel"),cx,cy+13,0xffb0bbcc);
         if(online) g.centeredText(font,Component.literal("Server is live · You can still take damage"),cx,cy-60,0xffffc57a);
     }
 }

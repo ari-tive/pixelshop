@@ -13,6 +13,7 @@ final class Settings {
     final List<Action> items=new ArrayList<>();
     String page,message="",query="",prompt;
     int offset;
+    PresetPanel library;
     String input="";
     String lastLut="Amber";
     boolean replace;
@@ -24,6 +25,7 @@ final class Settings {
     Settings(Editor parent,String page) {
         this.parent=parent;
         this.page=page;
+        if(page.equals("Custom presets")) library=new PresetPanel(this);
         if(!g.lut.isEmpty()) lastLut=g.lut;
         if(page.startsWith("Value ")) value(Integer.parseInt(page.substring(6)));
     }
@@ -49,7 +51,9 @@ final class Settings {
         });
     }
     void back() {
+        if(library!=null && library.back()) return;
         if(prompt!=null && !page.startsWith("Value ")) { prompt=null; message=""; }
+        else if(page.equals("Extreme sizes")) go("Photography");
         else if(page.equals("Settings") || page.startsWith("Value ")) parent.settings=null;
         else if(Editor.advanced.contains(page)) parent.settings=null;
         else go("Settings");
@@ -65,7 +69,8 @@ final class Settings {
     void type(String text) {
         if(replace) input="";
         replace=false;
-        if(input.length()<100) input+=text;
+        if(input.length()+text.length()<=(library==null?100:48)) input+=text;
+        if(library!=null) message="";
     }
     void move(int x) {
         if(drag==null) return;
@@ -154,28 +159,6 @@ final class Settings {
             g.name="Custom";
         });
     }
-    void presets() {
-        add("Save current as…",()->ask("Save preset","",name->attempt(()->{Library.save(name,g);g.name=name;})));
-        add("Open preset and LUT folder",()->attempt(()->{
-            java.nio.file.Files.createDirectories(Cube.folder);
-            net.minecraft.util.Util.getPlatform().openPath(Cube.folder);
-        }));
-        for(String file:Library.entries(Library.suffix)) {
-            String name=file.substring(0,file.length()-Library.suffix.length());
-            add("Apply   "+name,()->attempt(()->{parent.checkpoint();Library.apply(g,Library.read(name));}));
-            add("Duplicate   "+name,()->ask("Name",name+" copy",s->attempt(()->Library.save(s,Library.read(name)))));
-            add("Rename   "+name,()->ask("Name",name,s->attempt(()->{
-                java.nio.file.Files.move(Library.file(name),Library.file(s));
-                o.rules.replaceAll((k,v)->v.equals(name)?s:v);
-                o.shortcuts.replaceAll((k,v)->v.equals(name)?s:v);
-            })));
-        }
-        for(int i=0;i<4;i++) {
-            String key=""+i;
-            add("Shortcut "+(i+1)+"   "+o.shortcuts.getOrDefault(key,"Unassigned"),
-                ()->ask("Preset name or blank","",s->assign(o.shortcuts,key,s)));
-        }
-    }
     private void populate() {
         switch(page) {
             case "Photo edit" -> parent.photo.tools(this);
@@ -228,7 +211,6 @@ final class Settings {
                         add(c.label()+"   "+c.format(g.values[i]),()->value(id));
                 }
             }
-            case "Custom presets" -> presets();
             case "Intelligent profiles" -> {
                 toggle("Auto switch",o.profiles,()->o.profiles=!o.profiles);
                 number("Fade seconds",o.transition,0,30,v->o.transition=v);
@@ -257,7 +239,15 @@ final class Settings {
                 add("Refresh imported LUTs",()->{ if(!g.lut.isEmpty()) {Cube.close();lut(g.lut);} });
                 for(String name:Library.entries(".cube")) add(name+(name.equals(g.lut)?"   Active":""),()->lut(name));
             }
+            case "Extreme sizes" -> {
+                add("Experimental  ·  16:9 PNG",null);
+                toggle("64K  61,440 × 34,560",o.extreme==64,()->o.extreme=o.extreme==64?0:64);
+                toggle("128K  122,880 × 69,120",o.extreme==128,()->o.extreme=o.extreme==128?0:128);
+                add("F8 asks before each capture",null);
+                add("Overrides size and burst",null);
+            }
             case "Photography" -> {
+                tab("Extreme sizes");
                 add("Grid   "+List.of("Off","Thirds","Golden ratio","Center").get(o.grid),()->o.grid=(o.grid+1)%4);
                 number("Timer (seconds)",o.timer,0,120,v->o.timer=v);
                 number("Burst count",o.burst,1,10,v->o.burst=v);

@@ -7,7 +7,7 @@ import javax.imageio.ImageIO;
 final class Export {
     private static Path large(Photos.Entry entry,Grade g,int w,int h) throws IOException {
         var path=entry.path();
-        if(!entry.name().startsWith("pixelshop_") || w>30720 || h>30720) throw new IOException("Large export requires a pixelshop capture");
+        if(!ExtremePng.supports(w,h) && (!entry.name().startsWith("pixelshop_") || w>30720 || h>30720)) throw new IOException("Large export requires a pixelshop capture");
         var dest=path.resolveSibling(entry.stem()+"-details-"+System.currentTimeMillis()+".png");
         PhotoStorage.check(Files.getFileStore(path),path);
         int scale=Math.max(1,Math.ceilDiv(w,6000));
@@ -61,6 +61,11 @@ final class Export {
     static Path copy(Photos.Entry entry,Grade g,boolean stamp) throws IOException {
         entry.verify();
         var path=entry.path();
+        int extreme=ExtremePng.width(path);
+        if(extreme>0) {
+            ExtremePng.preview(path,extreme);
+            return large(entry,g,extreme,extreme*9/16);
+        }
         try(var input=ImageIO.createImageInputStream(path.toFile())) {
             var reader=ImageIO.getImageReaders(input).next();
             try {

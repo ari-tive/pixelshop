@@ -22,7 +22,7 @@ final class PanelAudit {
                 check(g.options.pro(),"Mode");
                 if(!last.isEmpty()) {
                     if(Editor.advanced.contains(last)) {
-                        check(editor.settings!=null && editor.settings.page.equals(last) && !editor.settings.items.isEmpty(),last);
+                        check(editor.settings!=null && editor.settings.page.equals(last) && (editor.settings.library!=null || !editor.settings.items.isEmpty()),last);
                     } else {
                         check(editor.settings==null,last);
                         if(last.equals("Grading")) editor.location("wheel0",.5,.5);

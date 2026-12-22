@@ -2,7 +2,7 @@
 
 Color grading and high-resolution screenshots for Minecraft Java Edition **26.2** on **Fabric**.
 
-**Version 1 · Beta 4 development** includes 12 [presets](src/main/resources/assets/pixelshop/presets.json), live color grading and 160 adjustable values. The HUD hides while editing and returns when you close the editor.
+**Version 1 · Beta 5 development** includes 12 [presets](src/main/resources/assets/pixelshop/presets.json), live color grading and 160 adjustable values. The HUD hides while editing and returns when you close the editor.
 
 Builds include two alternatives with the same mod ID. Install only one. **pixelshop Lite** exposes Light, Color, Photo filter and Effects, built-in looks and the gallery. It skips editor blur, refreshes the open histogram every two seconds and uses `pixelshop-lite.json`. Full starts in Normal mode. Open **Settings → Professional mode** to reveal advanced controls. Use Back and Done to save.
 
@@ -14,7 +14,8 @@ Open **Settings** on the bottom bar. The first switch in the right inspector ena
 
 - **Grading and masks** includes auto exposure, neutral balance, scene sampling, filter intensity, RGB distance and luminance masks, clipping warnings and split preview. The picker reports RGB, hex and HSL and sets the mask target. Increase the radius to enable the mask.
 - **Cinematic effects** includes bloom, color fringing, scratches, dust, halation, lens distortion, sharpening, depth blur, dithering, duotone and letterboxing. Depth depends on the renderer. F8 omits split preview, clipping warnings and lens distortion to keep tile edges aligned.
-- **Custom presets** saves, duplicates and renames looks. Share `.look.json` files in `config/pixelshop/`. Place standard 0–1 domain RGB `.cube` LUTs with 2–64 samples per axis there too. Choose **Adjustments → LUTs** and turn on **Apply LUT**. Amber, Glacier and Faded film work immediately. Choosing a look switches it on. Scroll to **Open .cube folder** and **Refresh imported LUTs** for local files. Assign preset names to four shortcuts and bind their keys in Minecraft Controls.
+- **Adjustments → Custom presets → Library** lets you **Save current** under a new name or **Import** a `.look.json` file or a previous `pixelshop.json` (up to 1 MB). Imports bring in grading, effects and the LUT reference, leaving your interface, shortcuts and screenshot folder alone. Select a row, then choose **Load**, **Rename** or **Duplicate**. File changes take effect immediately. **Open folder** shows the files in `config/pixelshop/` for sharing. Use the **Shortcuts** tab to assign a look to each of four slots, then bind the keys in Minecraft Controls.
+- **LUTs** — Place standard 0–1 domain RGB `.cube` LUTs with 2–64 samples per axis there too. Choose **Adjustments → LUTs** and turn on **Apply LUT**. Amber, Glacier and Faded film work immediately. Choosing a look switches it on. Scroll to **Open .cube folder** and **Refresh imported LUTs** for local files.
 - **Intelligent profiles** matches the current server or world, biome, weather, day or night, then dimension in that order. Enter a preset name on a matching row. Clear it to remove the rule. The transition interpolates numeric settings.
 - **Photography** adds composition guides, a timer, burst count and output dimensions. Width zero uses the toolbar resolution. Custom height requires Custom aspect. A five-second minimum applies above 3840 × 2160.
 - **Workspace** controls UI scale, the FPS and renderer indicator and adaptive quality. Adaptive mode skips bloom, halation and depth blur under 30 FPS during play. Low-end mode skips these effects plus editor frost and flicker. The histogram remains available and samples every two seconds while expanded. Bind Toggle grade bypass in Controls for instant comparison.
@@ -89,6 +90,12 @@ In either edition, open **Right Shift → Settings → Screenshot folder → Cho
 | 4K | 3,840 × 2,160 |
 | 8K | 7,680 × 4,320 |
 | 32K | 30,720 × 17,280 |
+| 64K (experimental, Full Pro) | 61,440 × 34,560 |
+| 128K (experimental, Full Pro) | 122,880 × 69,120 |
+
+With **Professional mode** on, open **Adjustments → Photography → Extreme sizes**. Choose one size and click **Done**. F8 shows an estimated duration, available storage and uncompressed size before you start the countdown. Click the experimental size on the bottom bar to restore the regular sizes.
+
+Extreme captures produce a single 16∶9 PNG per shot, with an optional ungraded copy. They bypass burst, custom dimensions and output conversion including watermarks. Allow plenty of time and disk space. Raw RGB alone is about 6.4 GB at 64K and 25.5 GB at 128K. The actual PNG size varies. The gallery uses an embedded 1,280 × 720 preview. Many image viewers cannot open these files, and full-resolution editing is unavailable.
 
 8K and 32K start with a five-second warning and an estimated duration. Press the photo key again during the countdown to cancel. 4K starts immediately. Movement controls lock while pixelshop renders overlapping tiles. A slightly blurred still of the scene stays visible. **Esc** cancels the capture. Keep the window size fixed. The camera crops to a centered 16∶9 frame if the game window has a different shape.
 
@@ -114,6 +121,12 @@ Run `./gradlew runClient` for a development instance. Use `./gradlew runClient -
 Add `-Pstudio` to exercise theme switching, color controls and preset selection. Add `-Pstudio -Pfull` to follow that with the default playtest.
 
 Use `-Pplaytest -Paudit` for Full or `-Pplaytest -PliteAudit` for Lite. These runs create disposable files and a world in the development instance. They compare GPU output for individual controls, exercise the gallery and check settings in-game. Look for AUDIT results and completion markers in the client log.
+
+### Beta 5 checks
+
+In a disposable development instance, use `-Pplaytest -Plibrary` with `runClient` to exercise custom presets, shortcuts and cancelling 128K. Use `-Pplaytest -Pextreme` for a full 64K capture. The standalone `ExtremeAudit` exercises the 128K writer and preview reader using a generated pattern.
+
+On the test machine, a 64K singleplayer capture took about nine minutes and produced a 172 MB PNG. The gallery reader verified the dimensions and loaded its embedded preview. The 128K test verified the preview and decompressed all 69,120 scanlines of a synthetic PNG. A full in-world 128K capture remains unverified.
 
 ### Beta 4 storage test
 

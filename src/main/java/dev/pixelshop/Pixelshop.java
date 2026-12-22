@@ -36,6 +36,7 @@ public final class Pixelshop implements ClientModInitializer {
     }
     public static void render() {
         var mc=Minecraft.getInstance();
+        if(mc.gui.screen() instanceof ExtremeConfirm) return;
         if(mc.gui.screen() instanceof Editor editor) {
             if(editor.photo!=null) return;
             editor.thumbnail(mc.gameRenderer.mainRenderTarget());
@@ -49,7 +50,7 @@ public final class Pixelshop implements ClientModInitializer {
     public static void beforePresent() {
         if(bypassed || current==null || !current.includeGui || compare) return;
         var mc=Minecraft.getInstance();
-        if(!mc.isGameLoadFinished() || capturing() || mc.gui.screen() instanceof Gallery || mc.gui.screen() instanceof Picker || editing()) return;
+        if(!mc.isGameLoadFinished() || mc.gui.screen() instanceof ExtremeConfirm || capturing() || mc.gui.screen() instanceof Gallery || mc.gui.screen() instanceof Picker || editing()) return;
         var target=mc.gameRenderer.mainRenderTarget();
         if(target.getColorTextureView()!=null) pass.apply(target,current,0,0,1,1);
     }

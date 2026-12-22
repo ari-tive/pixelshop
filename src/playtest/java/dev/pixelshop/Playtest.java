@@ -14,6 +14,7 @@ public class Playtest implements ClientModInitializer {
     int tick, stage, index,checks;
     int bursts;
     long timerStart;
+    final LibraryAudit library=new LibraryAudit();
     final PanelAudit panels=new PanelAudit();
     final RenderAudit audit=new RenderAudit();
     final InteractionAudit interactions=new InteractionAudit();
@@ -115,10 +116,15 @@ public class Playtest implements ClientModInitializer {
                     create.setAccessible(true);
                     stage++;
                     create.invoke(screen);
-                } else if(stage==2 && Boolean.getBoolean("pixelshop.storage") && mc.level!=null && (screen==null || index>0)) {
+                } else if(stage==2 && Boolean.getBoolean("pixelshop.library") && mc.level!=null && (screen==null || library.started)) {
+                    if(library.tick(mc,screen,key->click(screen,key))) mc.stop();
+                } else if(stage==2 && (Boolean.getBoolean("pixelshop.storage") || Boolean.getBoolean("pixelshop.extreme")) && mc.level!=null && (screen==null || index>0)) {
                     if(index==0) {
                         var g=new Grade();
                         g.resolution=32;
+                        if(Boolean.getBoolean("pixelshop.extreme")) {
+                            g.options.professional=true; g.options.extreme=64;
+                        }
                         var folder=Files.createTempDirectory(mc.gameDirectory.toPath().toAbsolutePath().normalize(),"Photo test ");
                         PhotoStorage.select(g.options,folder.toString());
                         g.save();
@@ -134,6 +140,11 @@ public class Playtest implements ClientModInitializer {
                         Feedback.last=null;
                         Capture.request(mc);
                         index++;
+                    } else if(index==2 && screen instanceof ExtremeConfirm) {
+                        Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(),image->{
+                            try(image) {image.writeToFile(Path.of("Extreme-confirm.png"));} catch(Exception e) {throw new RuntimeException(e);}
+                        });
+                        click(screen,screen.width/2+64,screen.height/2+58);
                     } else if(index==2 && screen instanceof Capture) {
                         index++;
                     } else if(index==3 && screen==null && Feedback.last!=null) {
@@ -141,9 +152,11 @@ public class Playtest implements ClientModInitializer {
                         if(!Feedback.last.getParent().equals(dir) || Photos.list(dir).size()!=2) throw new AssertionError("F8 path");
                         var photo=Photos.list(dir).getFirst();
                         var picture=Photos.read(photo);
-                        if(picture.width()!=30720 || picture.height()!=17280 || Feedback.read(photo.path()).isEmpty())
-                            throw new AssertionError("32K dimensions or sidecar");
-                        System.out.println("STORAGE 32K passed "+Files.size(photo.path())+" bytes");
+                        int k=Boolean.getBoolean("pixelshop.extreme")?64:32;
+                        if(picture.width()!=k*960 || picture.height()!=k*540 || Feedback.read(photo.path()).isEmpty())
+                            throw new AssertionError("Wrong dimensions or sidecar");
+                        System.out.println("STORAGE "+k+"K passed "+Files.size(photo.path())+" bytes");
+                        Pixelshop.current.options.extreme=0;
                         Pixelshop.current.options.screenshotFolder="";
                         Pixelshop.current.save();
                         mc.stop();
@@ -384,7 +397,7 @@ public class Playtest implements ClientModInitializer {
                         screen.onClose(); extended=true; stage=2;index=0;
                     } else mc.stop();
                 }
-            } catch(Throwable e) { e.printStackTrace(); mc.stop(); }
+            } catch(Throwable e) { e.printStackTrace(); library.cleanup(); mc.stop(); }
         });
     }
 }

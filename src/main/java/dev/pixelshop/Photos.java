@@ -62,6 +62,8 @@ final class Photos {
     }
     static Picture read(Entry photo) throws IOException {
         photo.verify();
+        int extreme=ExtremePng.width(photo.path());
+        if(extreme>0) return ExtremePng.preview(photo.path(),extreme);
         var reader=ImageIO.getImageReadersByFormatName("png").next();
         try(var input=new FileImageInputStream(photo.path().toFile())) {
             reader.setInput(input,true,true);

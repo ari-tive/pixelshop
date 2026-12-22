@@ -213,7 +213,8 @@ final class Editor extends Screen {
         }
         ui.panel(12,12,W-24,46);
         ui.mark(39,35);
-        ui.text("pixelshop",60,35,17,style.text,true,0);
+        ui.text("Pixel Shop",60,29,16,style.text,true,0);
+        ui.text("by aritive",61,46,11,style.sub,false,0);
         ui.line(156,24,156,46,alpha(style.text,48),1);
         ui.text("Preset",172,35,12,style.sub,false,0);
         boolean over=region("Presets",220,20,151,30,()->{clearPreviews();popup="Presets";});
@@ -267,7 +268,9 @@ final class Editor extends Screen {
         ui.line(156,y+4,156,y+26,alpha(style.text,48),1);
         ui.box(170,y,139,30,9,alpha(style.text,16));
         int kx=173;
-        for(int k:new int[]{4,8,32}) {
+        if(o.extremeEnabled()) {
+            button("Clear extreme",o.extreme+"K  ·  Experimental ×",170,y,139,30,true,()->o.extreme=0);
+        } else for(int k:new int[]{4,8,32}) {
             boolean active=grade().resolution==k;
             boolean hot=region(k+"K",kx,y+3,43,24,()->grade().resolution=k);
             if(active || hot) ui.box(kx,y+3,43,24,7,alpha(active?style.accent:style.text,active?55:26));
@@ -375,6 +378,10 @@ final class Editor extends Screen {
     }
     private void inspector() {
         int w=right-left;
+        if(settings!=null && settings.library!=null) {
+            settings.library.draw(ui,left,right,69,bottom);
+            return;
+        }
         boolean chart=showHistogram;
         int panel=chart?159:109;
         boolean available=minecraft.level!=null || photo!=null;
@@ -591,7 +598,7 @@ final class Editor extends Screen {
         dirty=true; return true;
     }
     @Override public boolean charTyped(CharacterEvent e) {
-        if(settings!=null && settings.prompt!=null && e.isAllowedChatCharacter()) {
+        if(popup.isEmpty() && settings!=null && settings.prompt!=null && e.isAllowedChatCharacter()) {
             settings.type(e.codepointAsString()); dirty=true; return true;
         }
         return super.charTyped(e);
@@ -602,8 +609,12 @@ final class Editor extends Screen {
             if(e.key()==256) { settings.back(); return true; }
             if(settings.prompt!=null) {
                 if(e.key()==257 || e.key()==335) settings.submit();
+                else if(e.key()==86 && (e.modifiers()&2)!=0 && settings.library!=null) {
+                    String clip=minecraft.keyboardHandler.getClipboard().strip();
+                    if(clip.length()<=48) settings.type(clip);
+                }
                 else if(e.key()==259) {
-                    settings.input=settings.replace?"":settings.input.substring(0,Math.max(0,settings.input.length()-1));
+                    settings.input=settings.replace?"":settings.input.substring(0,settings.input.isEmpty()?0:settings.input.offsetByCodePoints(settings.input.length(),-1));
                     settings.replace=false;
                 } else if(e.key()==65 && (e.modifiers()&2)!=0) settings.replace=true;
                 return true;

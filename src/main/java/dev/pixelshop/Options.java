@@ -8,7 +8,8 @@ final class Options {
     static final String[] corners={"Top right","Top left","Bottom right","Bottom left"};
     static final String[] fields={"Coordinates","Dimension","Exposure","Field of view","Resolution","Preset","Date & time","Temperature","Saturation","Yaw","Biome"};
     boolean professional,performance,bake,adaptive=true,details=true,flicker=true;
-    int panelWidth,inset;
+    int panelWidth,inset,extreme;
+    boolean extremeEnabled() { return pro() && (extreme==64 || extreme==128); }
     int corner=1,seconds=5,flash=45,scale=100,opacity=100,accent,grid,timer,burst=1,ratio,customWidth,customHeight;
     int quality=94,format,waterCorner=2,transition=2;
     String watermark="",logo="",screenshotFolder="";
@@ -31,8 +32,9 @@ final class Options {
         Objects.requireNonNull(watermark); Objects.requireNonNull(logo);
     }
     Options copy() { return Grade.gson.fromJson(Grade.gson.toJson(this),Options.class); }
-    int width(Grade g) { return pro() && customWidth>0?Math.clamp(customWidth,64,30720):g.resolution*960; }
+    int width(Grade g) { return extremeEnabled()?extreme*960:pro() && customWidth>0?Math.clamp(customWidth,64,30720):g.resolution*960; }
     int height(Grade g) {
+        if(extremeEnabled()) return extreme*540;
         if(!pro()) return g.resolution*540;
         int w=width(g);
         return Math.clamp(switch(ratio) {
