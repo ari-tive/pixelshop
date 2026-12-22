@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "defaults": {
+    "saturation": 100,
+    "temperature": 0,
+    "tint": 0,
+    "contrast": 0,
+    "highlights": 0,
+    "shadows": 0,
+    "vibrance": 0,
+    "shadowHue": 0,
+    "shadowSaturation": 0,
+    "highlightHue": 0,
+    "highlightSaturation": 0,
+    "balance": 0,
+    "blending": 50,
+    "outputBlack": 0,
+    "outputWhite": 255,
+    "blacks": 0,
+    "filterColor": "#FFFFFF",
+    "filterDensity": 0,
+    "preserveLuminosity": true,
+    "greenHue": 0,
+    "greenSaturation": 0,
+    "greenLuminance": 0,
+    "yellowSaturation": 0,
+    "exposure": 0
+  },
+  "presets": {
+    "Neutral": {},
+    "Grayscale": {
+      "saturation": 0
+    },
+    "Cold": {
+      "temperature": -24,
+      "tint": 3,
+      "saturation": 92,
+      "contrast": 6
+    },
+    "Golden Hour": {
+      "temperature": 24,
+      "tint": 5,
+      "highlights": -16,
+      "shadows": 10,
+      "vibrance": 14
+    },
+    "Teal & Orange": {
+      "shadowHue": 190,
+      "shadowSaturation": 18,
+      "highlightHue": 32,
+      "highlightSaturation": 20,
+      "balance": 8,
+      "blending": 60,
+      "contrast": 12
+    },
+    "Faded Film": {
+      "outputBlack": 18,
+      "outputWhite": 242,
+      "saturation": 86,
+      "temperature": 7,
+      "contrast": -6
+    },
+    "Silver Print": {
+      "saturation": 0,
+      "contrast": 22,
+      "highlights": -12,
+      "blacks": -8
+    },
+    "Sepia": {
+      "saturation": 0,
+      "filterColor": "#C48742",
+      "filterDensity": 32,
+      "preserveLuminosity": true
+    },
+    "Forest": {
+      "greenHue": -8,
+      "greenSaturation": 12,
+      "greenLuminance": -6,
+      "yellowSaturation": -12,
+      "vibrance": 8
+    },
+    "Dusk": {
+      "shadowHue": 242,
+      "shadowSaturation": 16,
+      "highlightHue": 315,
+      "highlightSaturation": 10,
+      "exposure": -0.25,
+      "blending": 68
+    },
+    "Clear Day": {
+      "shadows": 14,
+      "highlights": -18,
+      "contrast": 8,
+      "vibrance": 18
+    },
+    "Soft Pastel": {
+      "contrast": -14,
+      "saturation": 83,
+      "outputBlack": 10,
+      "exposure": 0.2,
+      "tint": 6
+    }
+  }
+}

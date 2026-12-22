@@ -1,0 +1,52 @@
+# Local files at the project root
+/*
+!/.gitignore
+!/.gitattributes
+!/.github/
+!/README.md
+!/LICENSE*
+!/CHANGELOG.md
+!/build.gradle*
+!/settings.gradle*
+!/gradle.properties
+!/gradlew
+!/gradlew.bat
+!/gradle/
+!/src/
+!/docs/
+
+# Build and development outputs
+.gradle/
+build/
+out/
+run/
+logs/
+crash-reports/
+screenshots/
+*.log
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+*.hprof
+hs_err_pid*
+
+# Local configuration and credentials
+.env*
+local.properties
+secrets.properties
+*.key
+*.pem
+*.p12
+*.jks
+
+# Editor and OS metadata
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+.DS_Store
+Thumbs.db
+*.swp
+*~
