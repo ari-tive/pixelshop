@@ -11,6 +11,9 @@ import java.nio.file.*;
 import java.util.*;
 
 public class Playtest implements ClientModInitializer {
+    private static final String MARKER=".pixelshop-playtest";
+    private boolean creatingWorld;
+    private Path storageTest,firstShot;
     int tick, stage, index,checks;
     int bursts;
     long timerStart;
@@ -82,6 +85,11 @@ public class Playtest implements ClientModInitializer {
                     return;
                 }
                 if(tick%10!=0) return;
+                if(creatingWorld && mc.level!=null && mc.getSingleplayerServer()!=null) {
+                    var world=mc.getSingleplayerServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT);
+                    Files.createFile(world.resolve(MARKER));
+                    creatingWorld=false;
+                }
                 if (stage==0 && screen!=null && screen.getClass().getSimpleName().equals("AccessibilityOnboardingScreen")) {
                     mc.gui.setScreen(new TitleScreen());
                 } else if(Boolean.getBoolean("pixelshop.panels") && screen instanceof TitleScreen) {
@@ -110,11 +118,23 @@ public class Playtest implements ClientModInitializer {
                     mc.options.pauseOnLostFocus=false;
                     mc.options.renderDistance().set(4);
                     mc.options.simulationDistance().set(5);
-                    CreateWorldScreen.openFresh(mc,mc::stop);
+                    var saves=mc.getLevelSource().getBaseDir();
+                    Files.createDirectories(saves);
+                    try(var dirs=Files.list(saves)) {
+                        var existing=dirs.filter(p->Files.isDirectory(p,LinkOption.NOFOLLOW_LINKS))
+                            .filter(p->Files.isRegularFile(p.resolve(MARKER),LinkOption.NOFOLLOW_LINKS)).findFirst();
+                        if(existing.isPresent()) {
+                            stage=2;
+                            String id=existing.get().getFileName().toString();
+                            System.out.println("Reusing playtest world "+id);
+                            mc.createWorldOpenFlows().openWorld(id,mc::stop);
+                        } else CreateWorldScreen.openFresh(mc,mc::stop);
+                    }
                 } else if (stage==1 && screen instanceof CreateWorldScreen) {
                     var create=CreateWorldScreen.class.getDeclaredMethod("onCreate");
                     create.setAccessible(true);
                     stage++;
+                    creatingWorld=true;
                     create.invoke(screen);
                 } else if(stage==2 && Boolean.getBoolean("pixelshop.library") && mc.level!=null && (screen==null || library.started)) {
                     if(library.tick(mc,screen,key->click(screen,key))) mc.stop();
@@ -126,6 +146,7 @@ public class Playtest implements ClientModInitializer {
                             g.options.professional=true; g.options.extreme=64;
                         }
                         var folder=Files.createTempDirectory(mc.gameDirectory.toPath().toAbsolutePath().normalize(),"Photo test ");
+                        storageTest=folder;
                         PhotoStorage.select(g.options,folder.toString());
                         g.save();
                         Pixelshop.current=Grade.load();
@@ -137,6 +158,7 @@ public class Playtest implements ClientModInitializer {
                     } else if(index==1 && Feedback.last!=null) {
                         if(!Feedback.last.getParent().equals(PhotoStorage.directory(Pixelshop.current.options))) throw new AssertionError("F2 path");
                         System.out.println("STORAGE F2 passed");
+                        firstShot=Feedback.last;
                         Feedback.last=null;
                         Capture.request(mc);
                         index++;
@@ -159,6 +181,12 @@ public class Playtest implements ClientModInitializer {
                         Pixelshop.current.options.extreme=0;
                         Pixelshop.current.options.screenshotFolder="";
                         Pixelshop.current.save();
+                        for(Path shot:List.of(firstShot,Feedback.last)) {
+                            if(!storageTest.equals(shot.normalize().getParent())) throw new AssertionError("Unexpected photo path");
+                            Files.deleteIfExists(Feedback.side(shot));
+                            Files.delete(shot);
+                        }
+                        Files.delete(storageTest);
                         mc.stop();
                     }
                 } else if(stage==2 && auditing && !guiDone && mc.level!=null && (screen==null || checks>0)) {

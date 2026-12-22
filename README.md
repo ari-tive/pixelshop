@@ -116,7 +116,7 @@ Previews load in the background at up to 1920 × 1080. The original photo retain
 
 ## Development
 
-Run `./gradlew runClient` for a development instance. Use `./gradlew runClient -Pplaytest` only in a disposable development instance. This creates a world, writes test screenshots and changes the development instance's settings. The default test covers the 8K countdown, cancelling 32K, an unpaused 4K shot and gallery navigation. Add `-PlargePhotos` to finish the 32K shot instead of cancelling. Use `-Pplaytest -PliteCheck` for the Lite editor smoke test. Use `-Pplaytest -Pfeatures` for the professional workspace, screenshot themes, F8 outputs and gallery edit checks. The playtest entrypoint is excluded from normal builds.
+Run `./gradlew runClient` for a development instance. Use `./gradlew runClient -Pplaytest` only in a disposable development instance. World-based tests reuse one save marked with `.pixelshop-playtest` in `run/saves/`. The runner creates a dedicated world if no marked save exists. Tests write screenshots and change the development instance's settings. Successful `-Pstorage` and `-Pextreme` runs remove their temporary F2 and F8 photos and metadata. The default test covers the 8K countdown, cancelling 32K, an unpaused 4K shot and gallery navigation. Add `-PlargePhotos` to finish the 32K shot instead of cancelling. Use `-Pplaytest -PliteCheck` for the Lite editor smoke test. Use `-Pplaytest -Pfeatures` for the professional workspace, screenshot themes, F8 outputs and gallery edit checks. The playtest entrypoint is excluded from normal builds.
 
 Add `-Pstudio` to exercise theme switching, color controls and preset selection. Add `-Pstudio -Pfull` to follow that with the default playtest.
 
