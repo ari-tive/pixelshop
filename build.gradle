@@ -1,7 +1,7 @@
 plugins { id 'net.fabricmc.fabric-loom' version '1.18.4' }
 
 group = 'dev.pixelshop'
-version = '0.1.0-alpha.2'
+version = '0.1.0-alpha.3'
 
 repositories { maven { url = 'https://maven.terraformersmc.com/releases/' } }
 

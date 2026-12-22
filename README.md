@@ -59,6 +59,17 @@ In singleplayer or multiplayer, choose a resolution along the bottom of the edit
 
 **On servers and LAN worlds**, choose a safe place and stand still. Only your input is locked. The server keeps running, so you can take damage and moving subjects can appear in multiple tiles. The capture cancels if you take damage or your character moves more than 0.1 blocks. Private singleplayer pauses during capture.
 
+## Screenshot gallery
+
+Press **Right Shift → Screenshots** to browse PNGs from the current instance's `screenshots` folder, including regular F2 screenshots. You can also reach the gallery through **Mod Menu → pixelshop → Configure → Screenshots**.
+
+- Select a file or use the left and right arrows. **View** opens a larger preview. Click it or press **Esc** to return.
+- **Rename** changes the file name. Enter a name and press **Save**. Existing files cannot be overwritten.
+- **Delete** asks for confirmation and permanently removes the selected PNG. Choose **Cancel** or press **Esc** to keep it.
+- **Refresh** picks up changes from outside the game. **Back** returns to the editor with your draft settings intact.
+
+Previews load in the background at up to 1920 × 1080. The original photo retains its full resolution.
+
 ## Development
 
-Run `./gradlew runClient` for a development instance. Use `./gradlew runClient -Pplaytest` only in a disposable development instance. This creates a world, writes test screenshots and changes the development instance's settings. Add `-PlargePhotos` to exercise 8K and 32K instead of 4K and cancellation. The playtest entrypoint is excluded from normal builds.
+Run `./gradlew runClient` for a development instance. Use `./gradlew runClient -Pplaytest` only in a disposable development instance. This creates a world, writes test screenshots and changes the development instance's settings. The default test covers the 8K countdown, cancelling 32K, an unpaused 4K shot and gallery navigation. Add `-PlargePhotos` to finish the 32K shot instead of cancelling. The playtest entrypoint is excluded from normal builds.

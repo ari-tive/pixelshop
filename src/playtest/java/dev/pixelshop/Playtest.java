@@ -98,6 +98,32 @@ public class Playtest implements ClientModInitializer {
                     stage++;
                 } else if(stage==9 && screen==null) {
                     if(mc.player.input!=input) throw new AssertionError("Input not restored");
+                    mc.gui.setScreen(new Editor(null));
+                    stage++;
+                } else if(stage==10 && screen instanceof Editor) {
+                    click(screen,25,screen.height-56);
+                    stage++;
+                } else if(stage==11 && screen instanceof Gallery) {
+                    if(!((Gallery)screen).ready()) return;
+                    Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(),image->{
+                        try(image) { image.writeToFile(Path.of("Gallery.png")); }
+                        catch(Exception ex) { throw new RuntimeException(ex); }
+                    });
+                    click(screen,screen.width-150,screen.height-14);
+                    stage++;
+                } else if(stage==12 && screen instanceof Gallery) {
+                    screen.onClose();
+                    click(screen,screen.width-88,screen.height-14);
+                    stage++;
+                } else if(stage==13 && screen instanceof Gallery) {
+                    screen.onClose();
+                    click(screen,screen.width-30,screen.height-14);
+                    stage++;
+                } else if(stage==14 && screen instanceof Gallery) {
+                    screen.onClose();
+                    screen.onClose();
+                    stage++;
+                } else if(stage==15 && screen instanceof Editor) {
                     System.out.println("PLAYTEST COMPLETE");
                     mc.stop();
                 }

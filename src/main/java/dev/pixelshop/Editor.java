@@ -21,7 +21,7 @@ final class Editor extends Screen {
     private record Hit(int x,int y,int w,int h,Runnable action) {}
     private GuiGraphicsExtractor draw;
     private int left, mx, my, scroll, focused=-1, dragging=-1, wheel=-1, wheelX,wheelY;
-    private boolean saved, doubleClick;
+    private boolean saved, doubleClick,openingGallery;
     private String page="Light", error="";
     private static Grade grade() { return Pixelshop.current; }
     Editor(Screen parent) {
@@ -51,7 +51,8 @@ final class Editor extends Screen {
     @Override public void onClose() { minecraft.gui.setScreen(parent); }
     @Override public void removed() {
         Pixelshop.compare=false;
-        if (!saved) Pixelshop.current=original;
+        if (!saved && !openingGallery) Pixelshop.current=original;
+        openingGallery=false;
     }
     @Override public void extractBackground(GuiGraphicsExtractor g,int x,int y,float t) {}
     private void text(String label,int x,int y,int color) { draw.text(font,label,x,y,color,false); }
@@ -77,6 +78,10 @@ final class Editor extends Screen {
             String tab=tabs.get(i);
             button(left+3+i%3*((w-4)/3),26+i/3*18,(w-4)/3-2,tab,tab.equals(page),()->select(tab));
         }
+        button(5,height-64,80,"Screenshots",false,()->{
+            openingGallery=true;
+            minecraft.gui.setScreen(new Gallery(this));
+        });
         if(minecraft.level!=null) button(5,height-44,60,"RGB",showHistogram,()->showHistogram=!showHistogram);
         if(showHistogram && minecraft.level!=null) histogram.draw(g);
         int top=101, bottom=height-26;
