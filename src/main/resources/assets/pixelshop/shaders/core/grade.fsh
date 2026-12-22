@@ -5,6 +5,7 @@ layout(std140) uniform Settings {
     vec4 controls[40];
     vec4 enabled;
     vec4 region;
+    vec4 fx[6];
 };
 in vec2 texCoord;
 out vec4 fragColor;
@@ -125,7 +126,70 @@ vec3 grade(vec3 c) {
     return c;
 #endif
 }
+#ifdef PROFESSIONAL
+uniform sampler2D CubeMap;
+uniform sampler2D Depth;
+float f(int i) { return fx[i/4][i%4]; }
+float randomAt(vec2 p) { return fract(sin(dot(p,vec2(16.717,67.13)))*17531.7); }
+vec3 lookup(vec3 c) {
+    float n=f(23);
+    vec3 q=clamp(c,0.,1.)*(n-1.);
+    vec2 uv=(q.xy+vec2(.5,.5+floor(q.z)*n))/vec2(n,n*n);
+    return mix(texture(CubeMap,uv).rgb,texture(CubeMap,uv+vec2(0.,1./n)).rgb,fract(q.z));
+}
+vec3 professional(vec3 src) {
+    vec2 uv=region.xy+texCoord*region.zw;
+    if(f(21)>0. && uv.x<f(21)*.01) return src;
+    float y=luma(src);
+    float weight=f(0)*.01;
+    if(f(1)>0.) weight*=1.-smoothstep(f(1)*.005,f(1)*.0174,distance(src,vec3(f(2),f(3),f(4))/255.));
+    if(f(5)>0.) weight*=smoothstep(f(5)*.01-.03,f(5)*.01,y);
+    if(f(6)<100.) weight*=1.-smoothstep(f(6)*.01,f(6)*.01+.03,y);
+    vec2 p=texCoord,px=1./vec2(textureSize(Scene,0)),d=uv-.5;
+    vec3 c=src;
+    if(f(13)>0.) {
+        p+=d*dot(d,d)*f(13)*.004;
+        c=texture(Scene,p).rgb;
+    }
+    if(f(9)>0.) {
+        c.r=texture(Scene,p+d*px*f(9)*.12).r;
+        c.b=texture(Scene,p-d*px*f(9)*.12).b;
+    }
+    if(f(8)+f(12)+f(14)+f(15)>0.) {
+        vec3 blur=vec3(0.);
+        float radius=f(8)+f(12)+f(15)>0.?5.:1.;
+        for(int i=0;i<8;i++) {
+            float a=float(i)*.785398;
+            blur+=texture(Scene,p+vec2(cos(a),sin(a))*px*radius).rgb*.125;
+        }
+        if(f(15)>0.) {
+            float depth=.05/max(.00001,1.-texture(Depth,p).r);
+            c=mix(c,blur,smoothstep(0.,max(1.,f(16)),abs(depth-f(16)))*f(15)*.01);
+        }
+        c+=(c-blur)*f(14)*.009;
+        c+=max(blur-.55,vec3(0.))*f(8)*.016+vec3(1.,.23,.08)*max(0.,luma(blur)-y)*f(12)*.012;
+    }
+    c=grade(c);
+    if(f(23)>0.) c=lookup(c);
+    if(f(18)>0.) c=mix(c,mix(spectrum(f(19)/360.)*.25,.25+.75*spectrum(f(20)/360.),clamp(luma(c),0.,1.)),f(18)*.01);
+    vec2 pixel=floor(uv/px/region.zw);
+    if(f(10)>0.) c+=step(1.-f(10)*.0002,randomAt(vec2(pixel.x,0.)))*.25;
+    if(f(11)>0.) c+=step(1.-f(11)*.0001,randomAt(floor(pixel*.5)))*.4;
+    if(f(17)>0.) c+=(randomAt(pixel)-.5)*f(17)/12750.;
+    if(f(22)>0. && abs(d.y)>.5-f(22)*.002) c=vec3(0.);
+    c=mix(src,c,weight);
+    if(f(7)>0.) {
+        if(max(c.r,max(c.g,c.b))>=.999) return vec3(1.,0.,0.);
+        if(max(c.r,max(c.g,c.b))<.004) return vec3(0.,.2,1.);
+    }
+    return c;
+}
+#endif
 void main() {
     vec4 src=texture(Scene,texCoord);
+#ifdef PROFESSIONAL
+    fragColor=vec4(professional(src.rgb),src.a);
+#else
     fragColor=vec4(grade(src.rgb),src.a);
+#endif
 }

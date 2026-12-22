@@ -31,7 +31,23 @@ final class Gallery extends Screen {
     private EditBox name;
     private DynamicTexture texture;
     private Future<?> job;
-    private boolean loaded,expanded;
+    private boolean loaded,expanded,exporting;
+    private boolean showDetails=Pixelshop.current.options.details;
+    private void flipCard() { showDetails=!showDetails; select(selected); rebuildWidgets(); }
+    private void export() {
+        if(exporting || selected==null) return;
+        var entry=selected;
+        var g=Pixelshop.current.copy();
+        exporting=true;
+        reader.submit(()->{
+            try {
+                var path=Export.copy(entry,g,true);
+                minecraft.execute(()->{exporting=false; refresh(path);});
+            } catch(Exception e) {
+                minecraft.execute(()->{exporting=false;error=e.getMessage();});
+            }
+        });
+    }
 
     Gallery(Screen parent) {
         super(Component.literal("Screenshots"));
@@ -48,6 +64,10 @@ final class Gallery extends Screen {
             loaded=true;
             refresh(null);
             return;
+        }
+        if(mode==Mode.BROWSE && selected!=null && !Feedback.read(selected.path()).isEmpty()) {
+            button(showDetails?"Details on":"Details off",expanded?5:width-194,4,72,this::flipCard);
+            if(showDetails) button("Export",expanded?81:width-248,4,52,this::export);
         }
         if(expanded) {
             button("Back",width-54,4,50,()->expand(false));
@@ -111,9 +131,12 @@ final class Gallery extends Screen {
         scroll=Math.clamp(scroll,Math.max(0,index-rows+1),Math.min(index,Math.max(0,files.size()-rows)));
         status="Loading preview...";
         int token=generation;
+        var grade=Pixelshop.current.copy();
+        boolean stamp=showDetails;
         job=reader.submit(()->{
             try {
                 var picture=Photos.read(photo);
+                if(stamp) Feedback.stamp(picture.image(),Feedback.read(photo.path()),grade);
                 minecraft.execute(()->{
                     if(generation!=token) return;
                     var src=picture.image();
@@ -130,7 +153,7 @@ final class Gallery extends Screen {
         });
     }
     private void step(int direction) {
-        if(!files.isEmpty()) select(files.get(Math.floorMod(files.indexOf(selected)+direction,files.size())));
+        if(!files.isEmpty()) { select(files.get(Math.floorMod(files.indexOf(selected)+direction,files.size()))); rebuildWidgets(); }
     }
     @Override public void removed() { release(); }
     @Override public void onClose() {
@@ -152,7 +175,7 @@ final class Gallery extends Screen {
         } else g.centeredText(font,Component.literal(status),(left+width)/2,(top+bottom)/2,0xffced6df);
         if(!expanded) {
             g.fill(0,0,width,26,0xff22252b);
-            g.text(font,"Screenshots  /  "+files.size(),8,9,0xff92c9ff,false);
+            g.text(font,width<360?"Photos":"Photos / "+files.size(),8,9,0xff92c9ff,false);
             g.fill(0,27,sidebar,height-27,0xff202328);
             for(int i=0;i<rows && scroll+i<files.size();i++) {
                 var file=files.get(scroll+i);
@@ -189,7 +212,7 @@ final class Gallery extends Screen {
         if(e.x()<sidebar && e.y()>=29 && e.y()<29+21*rows) {
             int index=scroll+((int)e.y()-29)/21;
             if(index<files.size()) {
-                if(files.get(index)!=selected) select(files.get(index));
+                if(files.get(index)!=selected) { select(files.get(index)); rebuildWidgets(); }
                 if(twice) expand(true);
             }
         } else if(e.x()>sidebar && e.y()>28 && e.y()<height-49 && texture!=null) expand(true);

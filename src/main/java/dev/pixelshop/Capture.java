@@ -186,11 +186,10 @@ final class Capture extends Screen {
                 png.close();
                 if(complete) {
                     Files.move(temp,file);
-                    if(grade.options.pro() && grade.options.metadata)
-                        Files.writeString(file.resolveSibling(file.getFileName()+".json"),Grade.gson.toJson(details),StandardOpenOption.CREATE_NEW);
+
                     minecraft.execute(()->{
                         if(minecraft.player==player) {
-                            Feedback.saved(details);
+                            Feedback.saved(file,details);
                             if(remainingShots>0 && minecraft.gui.screen()==null) {
                                 remainingShots--;
                                 pending=player;

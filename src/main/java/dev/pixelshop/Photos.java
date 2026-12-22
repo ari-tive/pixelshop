@@ -31,11 +31,17 @@ final class Photos {
             verify();
             if(destination.getFileName().toString().equals(name())) return path;
             if(Files.exists(destination,LinkOption.NOFOLLOW_LINKS)) throw new IOException("Name already in use.");
-            return Files.move(path,destination);
+            var side=Feedback.side(path);
+            if(Files.exists(Feedback.side(destination))) throw new IOException("Details already exist");
+            boolean move=!Feedback.read(path).isEmpty();
+            if(move) Files.move(side,Feedback.side(destination));
+            try { return Files.move(path,destination); }
+            catch(IOException ex) { if(move) Files.move(Feedback.side(destination),side); throw ex; }
         }
         void delete() throws IOException {
             verify();
             Files.delete(path);
+            if(!Feedback.read(path).isEmpty()) Files.delete(Feedback.side(path));
         }
     }
     record Picture(BufferedImage image,int width,int height) {}

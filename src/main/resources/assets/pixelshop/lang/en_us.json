@@ -1,5 +1,10 @@
 {
   "key.category.pixelshop.controls": "pixelshop",
+  "key.pixelshop.bypass": "Toggle grade bypass",
+  "key.pixelshop.slot0": "Preset shortcut 1",
+  "key.pixelshop.slot1": "Preset shortcut 2",
+  "key.pixelshop.slot2": "Preset shortcut 3",
+  "key.pixelshop.slot3": "Preset shortcut 4",
   "key.pixelshop.edit": "Open color editor",
   "key.pixelshop.photo": "Take high-resolution photo"
 }

@@ -6,11 +6,22 @@ Color grading and high-resolution screenshots for Minecraft Java Edition **26.2*
 
 Builds include two alternatives with the same mod ID. Install only one. **pixelshop Lite** exposes Light, Color, Photo filter and Effects, built-in looks and the gallery. It skips editor blur and histogram sampling and uses `pixelshop-lite.json`. Full starts in Normal mode. Open **Settings → Professional mode** to reveal advanced controls. Use Back and Done to save.
 
-**Screenshot flicker** and **Screenshot details** start enabled in both editions. F2 and F8 show a brief white edge flash and a themed receipt after saving. Under **Settings → Details and position**, choose a corner, display time and individual fields. Coordinates are visible by default. Disable them before streaming. Optional F8 metadata uses the same field selection and saves a separate JSON next to the image.
+**Screenshot flicker** and **Screenshot details** start enabled in both editions. F2 and F8 flash the screen after a successful save. **Details appear only on photos**, never on the live HUD. The original PNG stays clean. A matching `.pixelshop.json` stores the enabled fields so you can switch **Details on/off** in Screenshots without duplicating a large image. The default setting controls gallery visibility. Disable individual fields under **Settings → Details and position** before capture to exclude them from the file. Coordinates are included by default. Only share the clean PNG if the location is private. **Export** creates a second PNG with the current theme and visible fields baked in.
+
+### Professional workspace
+
+Open **Settings** on the bottom bar. The first switch in the right inspector enables Professional mode. Scroll the inspector or use its arrows. The toolbar, preview and adjustments stay in place. Click a setting's value to type, press Enter to apply or Escape to go back. Click Done to save. Right-click an adjustment to pin it. Search and pins lets you find any of the 160 adjustments.
+
+- **Grading and masks** includes auto exposure, neutral balance, scene sampling, filter intensity, RGB distance and luminance masks, clipping warnings and split preview. The picker reports RGB, hex and HSL and sets the mask target. Increase the radius to enable the mask.
+- **Cinematic effects** includes bloom, color fringing, scratches, dust, halation, lens distortion, sharpening, depth blur, dithering, duotone and letterboxing. Depth depends on the renderer. F8 omits split preview, clipping warnings and lens distortion to keep tile edges aligned.
+- **Custom presets** saves, duplicates and renames looks. Share `.look.json` files in `config/pixelshop/`. Place standard 0–1 domain RGB `.cube` LUTs with 2–64 samples per axis there too. Open Grading and masks → LUT to select one. Assign preset names to four shortcuts and bind their keys in Minecraft Controls.
+- **Intelligent profiles** matches the current server or world, biome, weather, day or night, then dimension in that order. Enter a preset name on a matching row. Clear it to remove the rule. The transition interpolates numeric settings.
+- **Photography** adds composition guides, a timer, burst count and output dimensions. Width zero uses the toolbar resolution. Custom height requires Custom aspect. A five-second minimum applies above 3840 × 2160.
+- **Workspace** controls UI scale, the FPS and renderer indicator and adaptive quality. Adaptive mode skips bloom, halation and depth blur under 30 FPS during play. Low-end mode skips these effects plus editor frost, histogram sampling and flicker. Bind Toggle grade bypass in Controls for instant comparison.
 
 ## Install
 
-Use Minecraft Java 26.2 with Java 25, Fabric Loader 0.20.1 and Fabric API 0.161.2+26.2. Place the [pixelshop JAR](https://github.com/ari-tive/pixelshop/releases/tag/v1.0.0-beta.1) and Fabric API in the instance's `mods` folder. Replace any older pixelshop JAR. Mod Menu 20.0.5 is optional. Install on the client only.
+Use Minecraft Java 26.2 with Java 25, Fabric Loader 0.20.1 and Fabric API 0.161.2+26.2. Place one locally built pixelshop JAR and Fabric API in the instance's `mods` folder. Replace any older pixelshop JAR. Mod Menu 20.0.5 is optional. Install on the client only.
 
 To build from source, run `./gradlew build` or `.\gradlew.bat build` on Windows with JDK 25. Find the mod in `build/libs`. To use a local Mod Menu JAR, add `-PmenuJar=/path/to/modmenu.jar`.
 

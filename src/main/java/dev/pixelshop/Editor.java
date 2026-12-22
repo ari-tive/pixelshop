@@ -31,7 +31,8 @@ final class Editor extends Screen {
     }
     private final List<Hit> hits=new ArrayList<>();
     private String page="Color",popup="",error="",hover="";
-    private int W,H,left,right,top,bottom,scroll,mx,my,focused=-1,dragging=-1,wheel=-1,curve=-1;
+    int mx,my;
+    private int W,H,left,right,top,bottom,scroll,focused=-1,dragging=-1,wheel=-1,curve=-1;
     private int wheelX,wheelY,radius,curveY,curveHeight,channel,revision=-1;
     private boolean saved,twice,openingGallery,dirty=true;
     private Grade rendered;
@@ -45,10 +46,17 @@ final class Editor extends Screen {
         this.parent=parent;
         showHistogram=original.histogram;
     }
+    Settings settings;
     void settings(String tab) {
+        focused=-1;
+        if(settings!=null && tab.equals("Settings")) settings=null;
+        else settings=new Settings(this,tab);
+        dirty=true;
+    }
+    void pick(Settings owner,String tool) {
+        if(minecraft.level==null) { owner.message="Join a world first"; return; }
         openingGallery=true;
-        checkpoint();
-        minecraft.gui.setScreen(new Settings(this,tab));
+        minecraft.gui.setScreen(new Picker(owner,tool));
     }
     void checkpoint() {
         undo.push(grade().copy());
@@ -67,6 +75,7 @@ final class Editor extends Screen {
         next.includeGui=grade().includeGui;
         next.options=grade().options;
         Pixelshop.current=next;
+        settings=null;
     }
     private void preset(String name) {
         checkpoint();
@@ -74,7 +83,7 @@ final class Editor extends Screen {
         popup="";
         if(name.equals("Grayscale")) select("Color");
     }
-    private void select(String tab) { page=tab; scroll=0; focused=-1; channel=0; }
+    private void select(String tab) { settings=null; page=tab; scroll=0; focused=-1; channel=0; }
     private void done() {
         try { grade().histogram=showHistogram; grade().save(); saved=true; onClose(); }
         catch(IOException ex) { error="Could not save pixelshop.json"; }
@@ -99,11 +108,11 @@ final class Editor extends Screen {
         var box=hits.stream().filter(h->h.key.equals(key)).findFirst().orElseThrow(()->new IllegalArgumentException(key));
         return new java.awt.Point((int)((box.x+box.w*across)*width/W),(int)((box.y+box.h*down)*height/H));
     }
-    private boolean region(String key,int x,int y,int w,int h,Runnable action) {
+    boolean region(String key,int x,int y,int w,int h,Runnable action) {
         hits.add(new Hit(key,x,y,w,h,action));
         return key.equals(hover);
     }
-    private void button(String key,String label,int x,int y,int w,int h,boolean active,Runnable action) {
+    void button(String key,String label,int x,int y,int w,int h,boolean active,Runnable action) {
         boolean over=region(key,x,y,w,h,action);
         ui.box(x,y,w,h,8,active?new Color(style.accent):alpha(style.text,over?45:19));
         ui.center(label,x+w/2,y+h/2,12,active?style.onAccent:style.text,active);
@@ -173,7 +182,7 @@ final class Editor extends Screen {
         ui.text("Appearance",W-119,35,12,style.text,false,0);
         ui.icon("Down",W-36,35,style.sub);
         navigation();
-        inspector();
+        if(settings==null) inspector(); else settings.draw(ui,left,right,bottom);
         ui.panel(12,H-58,W-24,46);
         int y=H-50;
         if(region("Screenshots",22,y,126,30,()->{
@@ -197,7 +206,7 @@ final class Editor extends Screen {
         ui.box(cx-51,y,102,30,8,alpha(style.accent,Pixelshop.compare?80:comparing?45:20));
         ui.icon("Compare",cx-34,y+15,style.accent);
         ui.label("Compare",cx-19,y+15);
-        button("Settings",grade().options.pro()?"Pro settings":"Settings",W-323,y,122,30,grade().options.pro(),()->settings("Settings"));
+        button("Settings",grade().options.pro()?"Pro settings":"Settings",W-323,y,122,30,settings!=null,()->settings("Settings"));
         button("Cancel","Cancel",W-192,y,78,30,false,this::onClose);
         button("Done","Done",W-106,y,82,30,true,this::done);
         if(!error.isEmpty()) ui.center(error,W/2,H/2,14,0xff6767,true);
@@ -211,7 +220,7 @@ final class Editor extends Screen {
             if(Options.LITE && i>=2 && i<10) continue;
             int y=102+(Options.LITE && i>=10?i-8:i)*spacing;
             String tab=tools.get(i);
-            boolean active=page.equals(tab),hot=region(tab,19,y,130,spacing,()->select(tab));
+            boolean active=settings==null && page.equals(tab),hot=region(tab,19,y,130,spacing,()->select(tab));
             if(active || hot) ui.box(19,y,130,spacing-1,8,alpha(active?style.accent:style.text,active?48:22));
             int ink=active?style.accent:style.text;
             ui.icon(tab,35,y+spacing/2,ink);
@@ -444,16 +453,37 @@ final class Editor extends Screen {
         target.action.run(); dirty=true; return true;
     }
     @Override public boolean mouseDragged(MouseButtonEvent e,double dx,double dy) {
+        if(settings!=null && settings.drag!=null) { settings.move((int)(e.x()*W/width)); dirty=true; return true; }
         drag(e.x()*W/width,e.y()*H/height); return true;
     }
     @Override public boolean mouseReleased(MouseButtonEvent e) {
+        if(settings!=null) settings.drag=null;
         dragging=wheel=curve=-1; Pixelshop.compare=false; dirty=true; return true;
     }
     @Override public boolean mouseScrolled(double x,double y,double dx,double dy) {
-        if(popup.isEmpty()) scroll-=(int)Math.round(36*dy);
+        if(settings!=null) settings.offset-=(int)Math.signum(dy);
+        else if(popup.isEmpty()) scroll-=(int)Math.round(36*dy);
         dirty=true; return true;
     }
+    @Override public boolean charTyped(CharacterEvent e) {
+        if(settings!=null && settings.prompt!=null && e.isAllowedChatCharacter()) {
+            settings.type(e.codepointAsString()); dirty=true; return true;
+        }
+        return super.charTyped(e);
+    }
     @Override public boolean keyPressed(KeyEvent e) {
+        if(settings!=null && popup.isEmpty()) {
+            dirty=true;
+            if(e.key()==256) { settings.back(); return true; }
+            if(settings.prompt!=null) {
+                if(e.key()==257 || e.key()==335) settings.submit();
+                else if(e.key()==259) {
+                    settings.input=settings.replace?"":settings.input.substring(0,Math.max(0,settings.input.length()-1));
+                    settings.replace=false;
+                } else if(e.key()==65 && (e.modifiers()&2)!=0) settings.replace=true;
+                return true;
+            }
+        }
         if(popup.isEmpty() && focused>=0 && (e.key()==263 || e.key()==262)) {
             checkpoint(); grade().set(focused,grade().values[focused]+(e.key()==262?1:-1));
             dirty=true; return true;

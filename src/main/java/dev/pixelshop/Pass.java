@@ -19,21 +19,26 @@ final class Pass {
         .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
         .withBindGroupLayout(BindGroupLayout.builder().withSampler("Scene").withSampler("InterfaceMask").build()).build();
     private static RenderPipeline pipeline(String name, String define) {
+        var layout=BindGroupLayout.builder().withSampler("Scene");
+        if(name.equals("professional")) layout.withSampler("CubeMap").withSampler("Depth");
         var builder=RenderPipeline.builder()
         .withLocation(Identifier.fromNamespaceAndPath("pixelshop",name))
         .withVertexShader("core/screenquad")
         .withFragmentShader(Identifier.fromNamespaceAndPath("pixelshop","core/grade"))
         .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-        .withBindGroupLayout(BindGroupLayout.builder().withSampler("Scene")
-            .withUniform("Settings", UniformType.UNIFORM_BUFFER).build());
+        .withBindGroupLayout(layout.withUniform("Settings", UniformType.UNIFORM_BUFFER).build());
         if(define!=null) builder.withShaderDefine(define);
         return builder.build();
     }
+    private static final RenderPipeline professional=pipeline("professional","PROFESSIONAL");
+    private final int[] effects=Effects.defaults.clone();
+    private final int[] active=Effects.defaults.clone();
+    private String bad="";
     private static final RenderPipeline full=pipeline("grade",null);
     private static final RenderPipeline basic=pipeline("basic","BASIC_GRADE");
     private static final RenderPipeline saturation=pipeline("saturation","SATURATION_ONLY");
     private static final int[] defaults=Grade.controls.stream().mapToInt(Grade.Control::start).toArray();
-    private final ByteBuffer data = ByteBuffer.allocateDirect(168*4).order(ByteOrder.nativeOrder());
+    private final ByteBuffer data = ByteBuffer.allocateDirect(192*4).order(ByteOrder.nativeOrder());
     private final int[] cached=defaults.clone();
     private RenderPipeline selected;
     private float lastX,lastY,lastW,lastH;
@@ -75,9 +80,22 @@ final class Pass {
     }
 
     void apply(RenderTarget target, Grade g, float x, float y, float w, float h) {
-        boolean dirty=!Arrays.equals(g.values,cached);
+        System.arraycopy(g.options.pro()?g.fx:Effects.defaults,0,active,0,24);
+        if(g.options.pro() && !g.lut.isEmpty() && !g.lut.equals(bad)) {
+            try { Cube.load(g.lut); active[23]=Cube.size; }
+            catch(Exception e) { bad=g.lut; }
+        }
+        boolean reduced=g.options.fast() || (g.options.adaptive && net.minecraft.client.Minecraft.getInstance().getFps()<30);
+        if(reduced && !Pixelshop.capturing()) {
+            active[8]=active[12]=active[15]=0;
+        }
+        if(target.getDepthTextureView()==null) active[15]=0;
+        if(Pixelshop.capturing()) active[7]=active[21]=active[13]=0;
+        boolean dirty=!Arrays.equals(g.values,cached) || !Arrays.equals(effects,active);
+        if(dirty) System.arraycopy(active,0,effects,0,24);
         if(dirty) update(g.values);
-        if(selected==null) return;
+        if(!Arrays.equals(active,Effects.defaults)) selected=professional;
+        if(selected==null || active[0]==0) return;
         var device = RenderSystem.getDevice();
         if (settings==null) settings=device.createBuffer(()->"pixelshop settings",
             GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST,data.capacity());
@@ -85,7 +103,9 @@ final class Pass {
         var encoder=device.createCommandEncoder();
         if(dirty || lastX!=x || lastY!=y || lastW!=w || lastH!=h) {
             data.position(164*4);
-            data.putFloat(x).putFloat(y).putFloat(w).putFloat(h).flip();
+            data.putFloat(x).putFloat(y).putFloat(w).putFloat(h);
+            for(int n:active) data.putFloat(n);
+            data.flip();
             encoder.writeToBuffer(settings.slice(),data);
             lastX=x; lastY=y; lastW=w; lastH=h;
         }
@@ -93,12 +113,19 @@ final class Pass {
         try (var pass=encoder.createRenderPass(()->"pixelshop",target.getColorTextureView(),Optional.empty())) {
             pass.setPipeline(selected);
             pass.bindTexture("Scene",scratch.getColorTextureView(),RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+            if(selected==professional) {
+                var nearest=RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+                pass.bindTexture("Depth",target.getDepthTextureView()==null?scratch.getColorTextureView():target.getDepthTextureView(),nearest);
+                pass.bindTexture("CubeMap",active[23]==0?scratch.getColorTextureView():Cube.texture.getTextureView(),
+                    RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+            }
             pass.setUniform("Settings",settings);
             pass.draw(3,1,0,0);
         }
     }
     String label() { return selected==null?"Bypass":selected==basic?"Basic":selected==saturation?"Saturation":"Full"; }
     void close() {
+        Cube.close();
         if (scratch!=null) scratch.destroyBuffers();
         if (settings!=null) settings.close();
         scratch=null;

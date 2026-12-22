@@ -26,6 +26,15 @@ final class Canvas implements AutoCloseable {
             buffer=new BufferedImage(pixels,lines,BufferedImage.TYPE_INT_ARGB);
             texture=new DynamicTexture("pixelshop editor",pixels,lines,false);
         }
+        graphics(w,h,pixels,lines);
+    }
+    BufferedImage offline(int w,int h,int pixels,int lines,Appearance theme) {
+        style=theme;
+        buffer=new BufferedImage(pixels,lines,BufferedImage.TYPE_INT_ARGB);
+        graphics(w,h,pixels,lines);
+        return buffer;
+    }
+    private void graphics(int w,int h,int pixels,int lines) {
         g=buffer.createGraphics();
         g.setComposite(AlphaComposite.Clear);
         g.fillRect(0,0,pixels,lines);

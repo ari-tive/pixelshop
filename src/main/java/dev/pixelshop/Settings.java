@@ -2,12 +2,10 @@ package dev.pixelshop;
 
 import java.util.*;
 import java.util.function.*;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.*;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
+import java.awt.Color;
+import static dev.pixelshop.Canvas.alpha;
 
-final class Settings extends Screen {
+final class Settings {
     final Editor parent;
     final Grade g=Pixelshop.current;
     final Options o=g.options;
@@ -15,24 +13,32 @@ final class Settings extends Screen {
     final List<Action> items=new ArrayList<>();
     String page,message="",query="",prompt;
     int offset;
-    EditBox input;
+    String input="";
+    boolean replace;
+    record Range(int min,int max,int value,IntConsumer set) {}
+    final Map<Integer,Range> numbers=new HashMap<>();
+    Range drag;
+    int start,width;
+    String previous="";
     Consumer<String> accept;
     Settings(Editor parent,String page) {
-        super(Component.literal("pixelshop"));
         this.parent=parent;
         this.page=page;
+        if(page.startsWith("Value ")) value(Integer.parseInt(page.substring(6)));
     }
-    void go(String next) { page=next; offset=0; message=""; prompt=null; rebuildWidgets(); }
+    void go(String next) { page=next; offset=0; message=""; prompt=null; drag=null; }
     void add(String name,Runnable action) { items.add(new Action(name,action)); }
     void tab(String label) { add(label+"  ›",()->go(label)); }
     void toggle(String label,boolean value,Runnable action) { add(label+"   "+(value?"ON":"OFF"),action); }
     void ask(String name,String initial,Consumer<String> set) {
         prompt=name;
-        query=initial;
+        input=initial;
+        replace=true;
         accept=set;
-        rebuildWidgets();
+
     }
     void number(String name,int value,int min,int max,IntConsumer set) {
+        numbers.put(items.size(),new Range(min,max,value,set));
         add(name+"   "+value,()->ask(name+"  ("+min+" … "+max+")",""+value,s->set.accept(Math.clamp(Integer.parseInt(s),min,max))));
     }
     void value(int i) {
@@ -42,55 +48,120 @@ final class Settings extends Screen {
             g.set(i,(int)Math.round(Double.parseDouble(s)*c.units()));
         });
     }
-    void button(String label,int x,int y,int w,Runnable run) {
-        addRenderableWidget(Button.builder(Component.literal(font.plainSubstrByWidth(label,w-10)),b->{
-            try { message=""; run.run(); }
-            catch(Exception e) { message=Objects.toString(e.getMessage(),"Invalid value"); }
-            if(minecraft.gui.screen()==this && prompt==null) rebuildWidgets();
-        }).bounds(x,y,w,19).build());
-    }
-    @Override protected void init() {
-        int x=width/2-146;
-        if(page.startsWith("Value ") && prompt==null) { value(Integer.parseInt(page.substring(6))); return; }
-        if(prompt!=null) {
-            input=addRenderableWidget(new EditBox(font,x,64,292,20,Component.literal(prompt)));
-            input.setMaxLength(100);
-            input.setValue(query);
-            setInitialFocus(input);
-            button("Apply",x,90,144,()->{
-                accept.accept(input.getValue().trim());
-                prompt=null;
-                if(page.startsWith("Value ")) onClose();
-            });
-            button("Cancel",x+148,90,144,this::onClose);
-            return;
-        }
-        items.clear();
-        populate();
-        int count=Math.max(1,(height-77)/21);
-        offset=Math.clamp(offset,0,Math.max(0,items.size()-count));
-        for(int i=0;i<count && i+offset<items.size();i++) {
-            var a=items.get(i+offset);
-            button(a.label,x,30+i*21,292,a.run);
-        }
-        if(offset>0) button("Previous",x,height-25,81,()->offset-=count);
-        button(page.equals("Settings")?"Back to editor":"Back",x+85,height-25,122,this::onClose);
-        if(offset+count<items.size()) button("Next",x+211,height-25,81,()->offset+=count);
-    }
-    @Override public boolean mouseScrolled(double x,double y,double dx,double dy) {
-        if(prompt==null) { offset-=(int)Math.signum(dy); rebuildWidgets(); }
-        return true;
-    }
-    @Override public void onClose() {
-        if(prompt!=null && !page.startsWith("Value ")) { prompt=null; rebuildWidgets(); }
-        else if(page.equals("Settings") || page.startsWith("Value ")) minecraft.gui.setScreen(parent);
+    void back() {
+        if(prompt!=null && !page.startsWith("Value ")) { prompt=null; message=""; }
+        else if(page.equals("Settings") || page.startsWith("Value ")) parent.settings=null;
+        else if(page.equals("LUTs")) go("Grading and masks");
         else go("Settings");
     }
-    @Override public void extractBackground(GuiGraphicsExtractor gui,int x,int y,float t) {
+    void run(Runnable action) {
+        message="";
+        try { action.run(); }
+        catch(Exception e) { message=Objects.toString(e.getMessage(),"Invalid value"); }
+    }
+    void submit() {
+        run(()->{ accept.accept(input.trim()); prompt=null; if(page.startsWith("Value ")) back(); });
+    }
+    void type(String text) {
+        if(replace) input="";
+        replace=false;
+        if(input.length()<100) input+=text;
+    }
+    void move(int x) {
+        if(drag==null) return;
+        double fraction=Math.clamp((x-start)/(double)width,0.,1.);
+        drag.set.accept((int)Math.round(drag.min+fraction*(drag.max-drag.min)));
+    }
+    String shorten(String text,int n) { return text.length()>n?text.substring(0,n-1)+"…":text; }
+    void draw(Canvas ui,int left,int right,int bottom) {
         var style=g.appearance;
-        gui.fill(width/2-153,3,width/2+153,height-2,style.base);
-        gui.centeredText(font,Component.literal(prompt==null?page:prompt),width/2,13,0xff000000|style.accent);
-        gui.centeredText(font,Component.literal(font.plainSubstrByWidth(message,290)),width/2,height-39,0xff000000|style.text);
+        int w=right-left,x=left+11;
+        ui.panel(left,69,w,bottom-69);
+        ui.icon("Balance",left+22,91,style.accent);
+        ui.text(page.startsWith("Value ")?"Adjustment":page,left+39,91,14,style.text,true,0);
+        parent.button("Settings back",page.equals("Settings") && prompt==null?"Close":"Back",right-62,78,52,25,false,this::back);
+        ui.line(x,110,right-11,110,alpha(style.text,40),1);
+        if(prompt!=null) {
+            ui.text(shorten(prompt,35),x+4,136,12,style.sub,true,0);
+            ui.box(x,154,w-22,33,7,alpha(style.accent,replace?60:25));
+            ui.text((input.length()>30?"…"+input.substring(input.length()-30):input)+"|",x+9,170,13,style.text,false,0);
+            parent.button("Apply value","Apply",x,200,w-22,29,true,this::submit);
+            ui.text("Enter to apply   ·   Esc to cancel",x+5,248,11,style.sub,false,0);
+        } else {
+            items.clear(); numbers.clear(); populate();
+            int count=Math.max(1,(bottom-152)/35);
+            offset=Math.clamp(offset,0,Math.max(0,items.size()-count));
+            start=x+8; width=w-39;
+            for(int i=offset;i<Math.min(offset+count,items.size());i++) {
+                Action action=items.get(i);
+                String label=action.label;
+                int y=116+(i-offset)*35;
+                Range range=numbers.get(i);
+                boolean hot=parent.region("option"+i,x,y,w-22,33,()->{
+                    if(range!=null && parent.my>=y+19) { parent.checkpoint(); drag=range;move(parent.mx); }
+                    else run(action.run);
+                });
+                boolean pro=label.startsWith("Professional mode");
+                boolean toggle=label.endsWith("   ON") || label.endsWith("   OFF");
+                boolean on=label.endsWith("   ON");
+                boolean tab=label.endsWith("  ›");
+                ui.box(x,y,w-22,32,8,alpha(pro?style.accent:style.text,pro?54:hot?38:12));
+                int split=label.indexOf("   ");
+                String title=split<0?label:label.substring(0,split);
+                if(tab) title=title.substring(0,title.length()-3);
+                ui.text(shorten(title,split>=0?25:30),x+9,y+(range==null?16:11),12,pro?style.accent:style.text,pro,0);
+                if(toggle) {
+                    ui.box(right-54,y+8,33,17,9,alpha(on?style.accent:style.sub,on?255:80));
+                    ui.dot(right-(on?30:45),y+16,6,new Color(on?style.onAccent:style.text));
+                } else if(tab) ui.center("›",right-27,y+15,20,style.accent,true);
+                else if(split>=0) ui.text(shorten(label.substring(split+3),10),right-20,y+(range==null?16:11),11,style.accent,true,1);
+                if(range!=null) {
+                    int fill=(int)((long)width*(range.value-range.min)/(range.max-range.min));
+                    ui.box(start,y+24,width,3,2,alpha(style.text,55));
+                    ui.box(start,y+24,fill,3,2,new Color(style.accent));
+                    ui.dot(start+fill,y+25,4,new Color(style.accent));
+                }
+            }
+            if(items.size()>count) {
+                parent.button("Up","‹",x,bottom-32,32,24,false,()->offset=Math.max(0,offset-count));
+                parent.button("Down","›",right-43,bottom-32,32,24,false,()->offset+=count);
+                if(message.isEmpty()) ui.center((offset+1)+" – "+Math.min(items.size(),offset+count)+"  /  "+items.size(),(left+right)/2,bottom-20,11,style.sub,false);
+            }
+        }
+        if(!message.isEmpty()) {
+            ui.box(x,bottom-66,w-22,32,7,new Color(style.base));
+            ui.center(shorten(message,44),(left+right)/2,bottom-50,10,style.text,false);
+        }
+    }
+    interface Operation { void run() throws Exception; }
+    void attempt(Operation task) {
+        try { task.run(); } catch(Exception e) { throw new IllegalArgumentException(Objects.toString(e.getMessage(),"Invalid selection")); }
+    }
+    void assign(Map<String,String> map,String key,String name) {
+        if(name.isEmpty()) map.remove(key);
+        else attempt(()->{ Library.read(name); map.put(key,name); });
+    }
+    void presets() {
+        add("Save current as…",()->ask("Save preset","",name->attempt(()->{Library.save(name,g);g.name=name;})));
+        add("Open preset and LUT folder",()->attempt(()->{
+            java.nio.file.Files.createDirectories(Cube.folder);
+            net.minecraft.util.Util.getPlatform().openPath(Cube.folder);
+        }));
+        for(String file:Library.entries(Library.suffix)) {
+            String name=file.substring(0,file.length()-Library.suffix.length());
+            add("Apply   "+name,()->attempt(()->{parent.checkpoint();Library.apply(g,Library.read(name));}));
+            add("Duplicate   "+name,()->ask("Name",name+" copy",s->attempt(()->Library.save(s,Library.read(name)))));
+            add("Rename   "+name,()->ask("Name",name,s->attempt(()->{
+                java.nio.file.Files.move(Library.file(name),Library.file(s));
+                o.rules.replaceAll((k,v)->v.equals(name)?s:v);
+                o.shortcuts.replaceAll((k,v)->v.equals(name)?s:v);
+            })));
+        }
+        for(int i=0;i<4;i++) {
+            String key=""+i;
+            add("Shortcut "+(i+1)+"   "+o.shortcuts.getOrDefault(key,"Unassigned"),
+                ()->ask("Preset name or blank","",s->assign(o.shortcuts,key,s)));
+        }
     }
     private void populate() {
         switch(page) {
@@ -107,7 +178,7 @@ final class Settings extends Screen {
             }
             case "Details and position" -> {
                 add("Position   "+Options.corners[o.corner],()->o.corner=(o.corner+1)%4);
-                number("Display seconds",o.seconds,1,30,v->o.seconds=v);
+
                 number("Flash strength",o.flash,1,100,v->o.flash=v);
                 for(String f:Options.fields) toggle(f,!o.hidden.contains(f),()->{ if(!o.hidden.remove(f)) o.hidden.add(f); });
             }
@@ -126,12 +197,29 @@ final class Settings extends Screen {
                         add(c.label()+"   "+c.format(g.values[i]),()->value(id));
                 }
             }
+            case "Custom presets" -> presets();
+            case "Intelligent profiles" -> {
+                toggle("Auto switch",o.profiles,()->o.profiles=!o.profiles);
+                number("Fade seconds",o.transition,0,30,v->o.transition=v);
+                for(String key:Library.contexts(net.minecraft.client.Minecraft.getInstance()))
+                    add(key+"   "+o.rules.getOrDefault(key,"None"),()->ask("Preset name or blank","",s->assign(o.rules,key,s)));
+                for(String key:o.rules.keySet()) add("Remove   "+key,()->o.rules.remove(key));
+            }
             case "Grading and masks","Cinematic effects" -> {
-                for(int i=0;i<Effects.names.length;i++) {
-                    if((i>=8 && i<21)!=page.startsWith("Cinematic")) continue;
-                    int id=i;
-                    number(Effects.names[i],g.fx[i],0,Effects.max(i),v->{parent.checkpoint();g.fx[id]=v;g.name="Custom";});
+                if(page.startsWith("Grading")) {
+                    for(String tool:List.of("Auto exposure","Auto color","Color picker","White balance eyedropper"))
+                        add(tool,()->{ parent.pick(this,tool); });
+                    add("LUT   "+(g.lut.isEmpty()?"Off":g.lut)+"   ›",()->go("LUTs"));
                 }
+                for(int i=0;i<Effects.names.length;i++) {
+                    if((i>=8 && i!=21)!=page.startsWith("Cinematic")) continue;
+                    int id=i;
+                    number(Effects.names[i],g.fx[i],0,Effects.max(i),v->{g.fx[id]=v;g.name="Custom";});
+                }
+            }
+            case "LUTs" -> {
+                add("Off",()->g.lut="");
+                for(String name:Library.entries(".cube")) add(name,()->attempt(()->{Cube.load(name);g.lut=name;g.name="Custom";}));
             }
             case "Photography" -> {
                 add("Grid   "+List.of("Off","Thirds","Golden ratio","Center").get(o.grid),()->o.grid=(o.grid+1)%4);
@@ -140,7 +228,7 @@ final class Settings extends Screen {
                 add("Aspect   "+List.of("16:9","1:1","4:3","21:9","9:16","Custom").get(o.ratio),()->o.ratio=(o.ratio+1)%6);
                 number("Width (0 uses toolbar)",o.customWidth,0,30720,v->o.customWidth=v);
                 number("Custom height",o.customHeight,64,30720,v->o.customHeight=v);
-                toggle("Save metadata JSON",o.metadata,()->o.metadata=!o.metadata);
+
             }
         }
     }

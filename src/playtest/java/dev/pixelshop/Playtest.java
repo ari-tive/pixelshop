@@ -87,26 +87,27 @@ public class Playtest implements ClientModInitializer {
                         mc.gui.setScreen(new Editor(null));
                     } else if(index==2) click(screen,"Settings");
                     else if(index==4) {
-                        var settings=(Settings)screen;
-                        settings.items.getFirst().run().run();
+                        click(screen,"option0");
                         if(!Pixelshop.current.options.pro()) throw new AssertionError("Professional");
-                        settings.onClose();
                     } else if(index==6) {
+                        Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(),image->{
+                            try(image) { image.writeToFile(Path.of("Iris-settings.png")); }
+                            catch(Exception ex) { throw new RuntimeException(ex); }
+                        });
                         click(screen,"Done");
                         var g=Pixelshop.current;
                         g.options.customWidth=1280;
                         g.fx[8]=30; g.fx[9]=30; g.fx[15]=15;
                         g.options.seconds=15;
+                    } else if(index==9) {
                         Screenshot.grab(mc,false);
-                    } else if(index==12) {
-                        if(Feedback.theme!=Appearance.Iris || !Feedback.lines.containsKey("Coordinates")) throw new AssertionError("F2 details");
-                        Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(),image->{
-                            try(image) { image.writeToFile(Path.of("Iris-details.png")); }
-                            catch(Exception ex) { throw new RuntimeException(ex); }
-                        });
+                    } else if(index==15) {
+                        if(Feedback.last==null || Feedback.read(Feedback.last).isEmpty() || !Feedback.lines.containsKey("Coordinates")) throw new AssertionError("F2 details");
+                        var entry=Photos.list(Feedback.last.getParent()).stream().filter(p->p.path().equals(Feedback.last)).findFirst().orElseThrow();
+                        Files.copy(Export.copy(entry,Pixelshop.current,true),Path.of("Iris-details.png"),StandardCopyOption.REPLACE_EXISTING);
                         Feedback.start=0;
                         Capture.request(mc);
-                    } else if(index>14 && screen==null && Feedback.start!=0) {
+                    } else if(index>17 && screen==null && Feedback.start!=0) {
                         if(!Feedback.lines.get("Resolution").startsWith("1280")) throw new AssertionError("F8 details");
                         System.out.println("FEATURES COMPLETE");
                         mc.stop();

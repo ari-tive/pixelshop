@@ -8,7 +8,7 @@ final class Options {
     static final String[] corners={"Top right","Top left","Bottom right","Bottom left"};
     static final String[] fields={"Coordinates","Dimension","Exposure","Field of view","Resolution","Preset","Date & time","Temperature","Saturation","Yaw","Biome"};
     boolean professional,performance,adaptive=true,details=true,flicker=true;
-    int corner,seconds=5,flash=45,scale=100,opacity=100,accent,grid,timer,burst=1,ratio,customWidth,customHeight;
+    int corner=1,seconds=5,flash=45,scale=100,opacity=100,accent,grid,timer,burst=1,ratio,customWidth,customHeight;
     int quality=94,format,waterCorner=2,transition=2;
     String watermark="",logo="",album="";
     boolean original,metadata,transparent,profiles,showFps;

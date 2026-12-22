@@ -7,10 +7,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public final class Feedback {
-    static final Canvas card=new Canvas();
+    static java.nio.file.Path last;
     static Map<String,String> lines=Map.of();
     static long start;
-    static Appearance theme;
+
     static Map<String,String> describe(Grade g,int w,int h) {
         var mc=Minecraft.getInstance();
         var data=new LinkedHashMap<String,String>();
@@ -31,18 +31,56 @@ public final class Feedback {
         data.keySet().removeAll(g.options.hidden);
         return data;
     }
-    public static void saved(int w,int h) { saved(describe(Pixelshop.current,w,h)); }
-    static void saved(Map<String,String> fields) {
-        lines=fields;
-        start=System.nanoTime();
-        theme=null;
+    public static void saved(java.nio.file.Path path,int w,int h) {
+        saved(path,describe(Pixelshop.current,w,h));
     }
-    private static void paint(Appearance style) {
+    static java.nio.file.Path side(java.nio.file.Path photo) {
+        return photo.resolveSibling(photo.getFileName()+".pixelshop.json");
+    }
+    static Map<String,String> read(java.nio.file.Path photo) {
+        var file=side(photo);
+        var result=new LinkedHashMap<String,String>();
+        try {
+            if(java.nio.file.Files.isRegularFile(file,java.nio.file.LinkOption.NOFOLLOW_LINKS) && java.nio.file.Files.size(file)<16384) {
+                var json=com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(file)).getAsJsonObject();
+                for(String field:Options.fields) if(json.has(field)) result.put(field,json.get(field).getAsString());
+            }
+        } catch(Exception ignored) {}
+        return result;
+    }
+    static void saved(java.nio.file.Path path,Map<String,String> fields) {
+        lines=fields; last=path;
+        start=System.nanoTime();
+        if(fields.isEmpty()) return;
+        try {
+            java.nio.file.Files.writeString(side(path),Grade.gson.toJson(fields),java.nio.file.StandardOpenOption.CREATE_NEW);
+        } catch(java.io.IOException ex) {
+            Minecraft.getInstance().gui.hud.setOverlayMessage(net.minecraft.network.chat.Component.literal("Saved photo without details"),false);
+        }
+    }
+    static void stamp(java.awt.image.BufferedImage image,Map<String,String> values,Grade grade) {
+        var bitmap=bitmap(image.getWidth(),image.getHeight(),values,grade);
+        if(bitmap==null) return;
+        int w=image.getWidth(),height=image.getHeight(),corner=grade.options.corner;
+        int gap=Math.max(1,(int)(.018*Math.min(w,height)));
+        var graphics=image.createGraphics();
+        graphics.drawImage(bitmap,(corner&1)==0?w-bitmap.getWidth()-gap:gap,corner<2?gap:height-bitmap.getHeight()-gap,null);
+        graphics.dispose();
+    }
+    static java.awt.image.BufferedImage bitmap(int w,int height,Map<String,String> values,Grade grade) {
+        var lines=new LinkedHashMap<>(values);
+        lines.keySet().removeAll(grade.options.hidden);
+        if(lines.isEmpty()) return null;
+        var style=grade.appearance;
         int h=46+lines.size()*17;
-        card.begin(270,h,540,h*2,style);
+        double scale=Math.min(w*.245/270,height*.34/h);
+        int cw=Math.max(1,(int)(270*scale)),ch=Math.max(1,(int)(h*scale));
+
+        var card=new Canvas();
+        var bitmap=card.offline(270,h,cw,ch,style);
         card.panel(4,4,262,h-10);
         card.mark(26,24);
-        card.text("Screenshot saved",48,24,14,style.accent,true,0);
+        card.text("pixelshop",48,24,14,style.accent,true,0);
         int y=44;
         for(var entry:lines.entrySet()) {
             card.text(entry.getKey(),17,y,12,style.sub,false,0);
@@ -51,8 +89,8 @@ public final class Feedback {
             card.text(s,252,y,12,style.text,true,1);
             y+=17;
         }
-        card.end();
-        theme=style;
+        card.g.dispose();
+        return bitmap;
     }
     public static void draw(GuiGraphicsExtractor gui) {
         var mc=Minecraft.getInstance();
@@ -80,13 +118,5 @@ public final class Feedback {
                 gui.fill(x,v,u,h-v,c); gui.fill(w-u,v,w-x,h-v,c);
             }
         }
-        if(!o.details || lines.isEmpty()) return;
-        if(theme!=g.appearance || card.texture==null) paint(g.appearance);
-        double s=Math.min(.61,Math.min((w-12.)/270,(h-12.)/card.height));
-        int cw=(int)(270*s),ch=(int)(card.height*s);
-        gui.pose().pushMatrix();
-        gui.pose().translate((o.corner&1)==0?w-cw-5:5,o.corner<2?5:h-ch-5);
-        card.display(gui,cw,ch);
-        gui.pose().popMatrix();
     }
 }
