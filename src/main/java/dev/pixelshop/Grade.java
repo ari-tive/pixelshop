@@ -22,7 +22,7 @@ final class Grade {
     static final String[] bands = {"Red","Orange","Yellow","Green","Aqua","Blue","Purple","Magenta"};
     static final String[] zones = {"Shadow","Midtone","Highlight","Global"};
     static final Gson gson = new GsonBuilder().setPrettyPrinting().create();
-    static final Path file = FabricLoader.getInstance().getConfigDir().resolve("pixelshop.json");
+    static final Path file = FabricLoader.getInstance().getConfigDir().resolve(Options.LITE?"pixelshop-lite.json":"pixelshop.json");
 
     static void add(String page, String label, int min, int max, int start) {
         String key = label.substring(0,1).toLowerCase(Locale.ROOT) + label.substring(1).replace(" ","");
@@ -98,6 +98,9 @@ final class Grade {
     }
 
     String name = "Neutral";
+    Options options=new Options();
+    int[] fx=Effects.defaults.clone();
+    String lut="";
     int resolution = 4;
     Appearance appearance=Appearance.Glass;
     boolean histogram=true;
@@ -106,6 +109,9 @@ final class Grade {
     Grade copy() {
         Grade g = new Grade();
         g.name = name;
+        g.options=options.copy();
+        g.fx=fx.clone();
+        g.lut=lut;
         g.resolution = resolution;
         g.appearance=appearance;
         g.histogram=histogram;
@@ -142,6 +148,9 @@ final class Grade {
             var obj = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
             Grade g = new Grade();
             g.read(obj);
+            if(obj.has("options")) g.options=gson.fromJson(obj.get("options"),Options.class);
+            if(obj.has("fx")) g.fx=Effects.read(obj.get("fx"));
+            if(obj.has("lut")) g.lut=obj.get("lut").getAsString();
             if(obj.has("appearance")) for(var look:Appearance.values())
                 if(look.name().equals(obj.get("appearance").getAsString())) g.appearance=look;
             if(obj.has("histogram")) g.histogram=obj.get("histogram").getAsBoolean();
@@ -157,6 +166,9 @@ final class Grade {
     void save() throws IOException {
         JsonObject obj = new JsonObject();
         obj.addProperty("preset",name);
+        obj.add("options",gson.toJsonTree(options));
+        obj.add("fx",gson.toJsonTree(fx));
+        obj.addProperty("lut",lut);
         obj.addProperty("resolution",resolution);
         obj.addProperty("appearance",appearance.name());
         obj.addProperty("histogram",histogram);
@@ -165,7 +177,7 @@ final class Grade {
             Control c=controls.get(i);
             obj.addProperty(c.key,(double)values[i]/c.units);
         }
-        Path tmp=file.resolveSibling("pixelshop.json.tmp");
+        Path tmp=file.resolveSibling(file.getFileName()+".tmp");
         Files.writeString(tmp,gson.toJson(obj));
         Files.move(tmp,file,StandardCopyOption.REPLACE_EXISTING);
     }

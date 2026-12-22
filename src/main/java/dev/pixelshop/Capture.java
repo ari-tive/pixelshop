@@ -22,6 +22,7 @@ final class Capture extends Screen {
     private static final int PAD=8;
     private final int w,h,tw,th,cols,rows,fw,fh;
     private final Grade grade;
+    private final java.util.Map<String,String> details;
     private final Path file, temp;
     private final byte[] strip;
     private final Png png;
@@ -40,14 +41,18 @@ final class Capture extends Screen {
     private static LocalPlayer pending;
     private static double secondsPerTile=.085;
 
+    private static int remainingShots;
     static void request(Minecraft mc) {
+        var o=Pixelshop.current.options;
+        remainingShots=o.pro()?Math.clamp(o.burst,1,10)-1:0;
+        int delay=Math.max(o.width(Pixelshop.current)>3840 || o.height(Pixelshop.current)>2160?5:0,o.pro()?o.timer:0);
         if(pending!=null) {
             pending=null;
             mc.gui.hud.setOverlayMessage(Component.literal("Photo cancelled"),false);
-        } else if(Pixelshop.current.resolution==4) start(mc);
+        } else if(delay==0) start(mc);
         else {
             pending=mc.player;
-            deadline=System.nanoTime()+5_000_000_000L;
+            deadline=System.nanoTime()+delay*1_000_000_000L;
         }
     }
     static void tick(Minecraft mc) {
@@ -64,12 +69,13 @@ final class Capture extends Screen {
             start(mc);
             return;
         }
-        int k=Pixelshop.current.resolution;
+        var g=Pixelshop.current;
+        int width=g.options.width(g),height=g.options.height(g);
         var target=mc.gameRenderer.mainRenderTarget();
-        int tiles=Math.ceilDiv(k*960,Math.max(1,target.width-2*PAD))*
-            Math.ceilDiv(k*540,Math.max(1,stripHeight(target.height,k*960)));
+        int tiles=Math.ceilDiv(width,Math.max(1,target.width-2*PAD))*
+            Math.ceilDiv(height,Math.max(1,stripHeight(target.height,width)));
         long seconds=Math.max(1,Math.round(tiles*secondsPerTile));
-        mc.gui.hud.setOverlayMessage(Component.literal(k+"K in "+remaining+"s · Movement locks ~"+seconds+"s · Press again to cancel"),false);
+        mc.gui.hud.setOverlayMessage(Component.literal(width+"×"+height+" in "+remaining+"s · Movement locks ~"+seconds+"s · Press again to cancel"),false);
     }
     private static int stripHeight(int height,int width) {
         return Math.min(height-2*PAD,Math.max(128,48*1024*1024/(3*width)));
@@ -86,8 +92,9 @@ final class Capture extends Screen {
         previousInput=player.input;
         this.online=online;
         grade=Pixelshop.current.copy();
-        w=grade.resolution*960;
-        h=grade.resolution*540;
+        w=grade.options.width(grade);
+        h=grade.options.height(grade);
+        details=Feedback.describe(grade,w,h);
         var target=mc.gameRenderer.mainRenderTarget();
         fw=target.width; fh=target.height;
         tw=fw-2*PAD; th=stripHeight(fh,w);
@@ -96,7 +103,7 @@ final class Capture extends Screen {
         Path dir=Files.createDirectories(mc.gameDirectory.toPath().resolve("screenshots"));
         if(Files.getFileStore(dir).getUsableSpace()<3L*w*h+67108864L) throw new IOException("Insufficient disk space");
         String stamp=LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH.mm.ss.SSS"));
-        file=dir.resolve("pixelshop_"+stamp+"_"+grade.resolution+"K.png");
+        file=dir.resolve("pixelshop_"+stamp+"_"+w+"x"+h+".png");
         temp=file.resolveSibling(file.getFileName()+".part");
         strip=new byte[3*w*th];
         png=new Png(temp,w,h);
@@ -179,7 +186,17 @@ final class Capture extends Screen {
                 png.close();
                 if(complete) {
                     Files.move(temp,file);
+                    if(grade.options.pro() && grade.options.metadata)
+                        Files.writeString(file.resolveSibling(file.getFileName()+".json"),Grade.gson.toJson(details),StandardOpenOption.CREATE_NEW);
                     minecraft.execute(()->{
+                        if(minecraft.player==player) {
+                            Feedback.saved(details);
+                            if(remainingShots>0 && minecraft.gui.screen()==null) {
+                                remainingShots--;
+                                pending=player;
+                                deadline=System.nanoTime()+(w>3840 || h>2160?5_000_000_000L:600_000_000L);
+                            }
+                        }
                         if(minecraft.player==player) player.sendSystemMessage(Component.literal("Saved "+file.getFileName()+" ")
                             .append(link("Open file",file)).append(" ").append(link("Open folder",file.getParent())));
                     });
@@ -199,7 +216,7 @@ final class Capture extends Screen {
     @Override public void extractRenderState(GuiGraphicsExtractor g,int x,int y,float t) {
         int cx=width/2,cy=height-65,total=cols*rows;
         g.fill(cx-121,cy-45,cx+121,cy+31,0xb5191b20);
-        g.centeredText(font,Component.literal("pixelshop   /   "+grade.resolution+"K"),cx,cy-37,0xff83bcff);
+        g.centeredText(font,Component.literal("pixelshop   /   "+w+" × "+h),cx,cy-37,0xff83bcff);
         String eta=tile<2?"Estimating time":("About "+(long)Math.ceil((System.nanoTime()-start)*1e-9*(total-tile)/tile)+" s left");
         g.centeredText(font,Component.literal("Movement locked   ·   "+eta),cx,cy-15,0xffffffff);
         g.fill(cx-100,cy,cx+100,cy+3,0xff414652);

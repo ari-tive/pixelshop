@@ -97,6 +97,7 @@ final class Pass {
             pass.draw(3,1,0,0);
         }
     }
+    String label() { return selected==null?"Bypass":selected==basic?"Basic":selected==saturation?"Saturation":"Full"; }
     void close() {
         if (scratch!=null) scratch.destroyBuffers();
         if (settings!=null) settings.close();

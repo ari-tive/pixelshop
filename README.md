@@ -2,7 +2,11 @@
 
 Color grading and high-resolution screenshots for Minecraft Java Edition **26.2** on **Fabric**.
 
-**Version 1 · Beta 1** includes 12 [presets](src/main/resources/assets/pixelshop/presets.json), live color grading and 160 adjustable values. The HUD hides while editing and returns when you close the editor.
+**Version 1 · Beta 2 development** includes 12 [presets](src/main/resources/assets/pixelshop/presets.json), live color grading and 160 adjustable values. The HUD hides while editing and returns when you close the editor.
+
+Builds include two alternatives with the same mod ID. Install only one. **pixelshop Lite** exposes Light, Color, Photo filter and Effects, built-in looks and the gallery. It skips editor blur and histogram sampling and uses `pixelshop-lite.json`. Full starts in Normal mode. Open **Settings → Professional mode** to reveal advanced controls. Use Back and Done to save.
+
+**Screenshot flicker** and **Screenshot details** start enabled in both editions. F2 and F8 show a brief white edge flash and a themed receipt after saving. Under **Settings → Details and position**, choose a corner, display time and individual fields. Coordinates are visible by default. Disable them before streaming. Optional F8 metadata uses the same field selection and saves a separate JSON next to the image.
 
 ## Install
 

@@ -37,15 +37,20 @@ final class Editor extends Screen {
     private Grade rendered;
     private static Grade grade() { return Pixelshop.current; }
     void backdrop(com.mojang.blaze3d.pipeline.RenderTarget target) {
-        if(showHistogram) histogram.sample(target);
-        if(ui.texture!=null && grade().appearance.glass) Pixelshop.pass.frost(target,ui.texture.getTextureView());
+        if(showHistogram && !grade().options.fast()) histogram.sample(target);
+        if(ui.texture!=null && grade().appearance.glass && !grade().options.fast()) Pixelshop.pass.frost(target,ui.texture.getTextureView());
     }
     Editor(Screen parent) {
         super(Component.literal("pixelshop"));
         this.parent=parent;
         showHistogram=original.histogram;
     }
-    private void checkpoint() {
+    void settings(String tab) {
+        openingGallery=true;
+        checkpoint();
+        minecraft.gui.setScreen(new Settings(this,tab));
+    }
+    void checkpoint() {
         undo.push(grade().copy());
         if(undo.size()>80) undo.removeLast();
         redo.clear();
@@ -60,6 +65,7 @@ final class Editor extends Screen {
         next.resolution=grade().resolution;
         next.histogram=showHistogram;
         next.includeGui=grade().includeGui;
+        next.options=grade().options;
         Pixelshop.current=next;
     }
     private void preset(String name) {
@@ -111,6 +117,7 @@ final class Editor extends Screen {
         int pw=window.getWidth(),ph=window.getHeight();
         if(pw<=0 || ph<=0) return;
         double scale=Math.min(Math.max(1,Math.min(pw/1120.,ph/640.)),Math.min(pw/780.,ph/470.));
+        if(grade().options.pro()) scale=Math.min(Math.min(pw/780.,ph/470.),scale*grade().options.scale/100.);
         int w=(int)Math.round(pw/scale),h=(int)Math.round(ph/scale);
         if(w!=W || h!=H) dirty=true;
         W=w; H=h;
@@ -185,11 +192,12 @@ final class Editor extends Screen {
             ui.center(k+"K",kx+21,y+15,12,active?style.accent:style.sub,true);
             kx+=45;
         }
-        int cx=W/2+6;
+        int cx=Math.clamp(W/2,365,W-380);
         boolean comparing=region("Compare",cx-51,y,102,30,()->Pixelshop.compare=true);
         ui.box(cx-51,y,102,30,8,alpha(style.accent,Pixelshop.compare?80:comparing?45:20));
         ui.icon("Compare",cx-34,y+15,style.accent);
         ui.label("Compare",cx-19,y+15);
+        button("Settings",grade().options.pro()?"Pro settings":"Settings",W-323,y,122,30,grade().options.pro(),()->settings("Settings"));
         button("Cancel","Cancel",W-192,y,78,30,false,this::onClose);
         button("Done","Done",W-106,y,82,30,true,this::done);
         if(!error.isEmpty()) ui.center(error,W/2,H/2,14,0xff6767,true);
@@ -200,7 +208,8 @@ final class Editor extends Screen {
         ui.text("ADJUSTMENTS",27,89,10,style.sub,true,0);
         int spacing=Math.min(37,(bottom-109)/12);
         for(int i=0;i<12;i++) {
-            int y=102+i*spacing;
+            if(Options.LITE && i>=2 && i<10) continue;
+            int y=102+(Options.LITE && i>=10?i-8:i)*spacing;
             String tab=tools.get(i);
             boolean active=page.equals(tab),hot=region(tab,19,y,130,spacing,()->select(tab));
             if(active || hot) ui.box(19,y,130,spacing-1,8,alpha(active?style.accent:style.text,active?48:22));
@@ -246,7 +255,7 @@ final class Editor extends Screen {
     }
     private void inspector() {
         int w=right-left;
-        boolean chart=showHistogram && minecraft.level!=null;
+        boolean chart=showHistogram && !grade().options.fast() && minecraft.level!=null;
         int panel=chart?159:109;
         ui.panel(left,69,w,panel-79);
         ui.icon("Histogram",left+19,85,style.accent);
@@ -312,10 +321,11 @@ final class Editor extends Screen {
             focused=id;
             if(twice) { checkpoint(); grade().set(id,c.start()); }
             else if(c.max()==1) { checkpoint(); grade().set(id,1-grade().values[id]); }
+            else if(grade().options.pro() && my<track-6) settings("Value "+id);
             else if(my>=track-6) { checkpoint(); dragging=id; drag(mx,my); }
         });
         boolean toggle=c.max()==1;
-        ui.text(c.label(),x,toggle?mid:mid-6,12,focused==id?style.accent:style.text,false,0);
+        ui.text((grade().options.pro() && grade().options.pins.contains(id)?"★ ":"")+c.label(),x,toggle?mid:mid-6,12,focused==id?style.accent:style.text,false,0);
         if(toggle) {
             ui.box(right-49,mid-9,32,18,9,n==1?new Color(style.accent):alpha(style.text,65));
             ui.dot(right-(n==1?26:40),mid,6,new Color(n==1?style.onAccent:style.text));
@@ -423,6 +433,13 @@ final class Editor extends Screen {
     @Override public boolean mouseClicked(MouseButtonEvent e,boolean doubleClick) {
         mx=(int)(e.x()*W/width); my=(int)(e.y()*H/height); twice=doubleClick;
         Hit target=hit(mx,my);
+        if(e.button()==1 && grade().options.pro() && target!=null && target.key.startsWith("slider")) {
+            int id=Integer.parseInt(target.key.substring(6));
+            var pins=grade().options.pins;
+            if(!pins.remove(id)) pins.add(id);
+            dirty=true;
+            return true;
+        }
         if(e.button()!=0 || target==null) return false;
         target.action.run(); dirty=true; return true;
     }

@@ -22,7 +22,7 @@ public final class Pixelshop implements ClientModInitializer {
                 mc.gui.setScreen(new Editor(null));
             Capture.tick(mc);
         });
-        ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> pass.close());
+        ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> { pass.close(); Feedback.card.close(); });
     }
     public static void render() {
         var mc=Minecraft.getInstance();

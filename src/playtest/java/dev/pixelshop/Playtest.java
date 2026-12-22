@@ -71,6 +71,7 @@ public class Playtest implements ClientModInitializer {
                     mc.gui.setScreen(new TitleScreen());
                 } else if (stage==0 && screen instanceof TitleScreen) {
                     stage++;
+                    mc.options.pauseOnLostFocus=false;
                     mc.options.renderDistance().set(4);
                     mc.options.simulationDistance().set(5);
                     CreateWorldScreen.openFresh(mc,mc::stop);
@@ -79,6 +80,38 @@ public class Playtest implements ClientModInitializer {
                     create.setAccessible(true);
                     stage++;
                     create.invoke(screen);
+                } else if (stage==2 && mc.level!=null && Boolean.getBoolean("pixelshop.features") && (screen==null || index>0)) {
+                    if(index==0) {
+                        Pixelshop.current=new Grade();
+                        Pixelshop.current.appearance=Appearance.Iris;
+                        mc.gui.setScreen(new Editor(null));
+                    } else if(index==2) click(screen,"Settings");
+                    else if(index==4) {
+                        var settings=(Settings)screen;
+                        settings.items.getFirst().run().run();
+                        if(!Pixelshop.current.options.pro()) throw new AssertionError("Professional");
+                        settings.onClose();
+                    } else if(index==6) {
+                        click(screen,"Done");
+                        var g=Pixelshop.current;
+                        g.options.customWidth=1280;
+                        g.fx[8]=30; g.fx[9]=30; g.fx[15]=15;
+                        g.options.seconds=15;
+                        Screenshot.grab(mc,false);
+                    } else if(index==12) {
+                        if(Feedback.theme!=Appearance.Iris || !Feedback.lines.containsKey("Coordinates")) throw new AssertionError("F2 details");
+                        Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(),image->{
+                            try(image) { image.writeToFile(Path.of("Iris-details.png")); }
+                            catch(Exception ex) { throw new RuntimeException(ex); }
+                        });
+                        Feedback.start=0;
+                        Capture.request(mc);
+                    } else if(index>14 && screen==null && Feedback.start!=0) {
+                        if(!Feedback.lines.get("Resolution").startsWith("1280")) throw new AssertionError("F8 details");
+                        System.out.println("FEATURES COMPLETE");
+                        mc.stop();
+                    } else if(index>110) throw new AssertionError("Capture stalled");
+                    index++;
                 } else if (stage==2 && mc.level!=null && (screen==null || index>0) && Boolean.getBoolean("pixelshop.guiChecks")) {
                     index++;
                     guiChecks.tick(mc,key->click(screen,key));

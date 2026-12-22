@@ -1,7 +1,7 @@
 plugins { id 'net.fabricmc.fabric-loom' version '1.18.4' }
 
 group = 'dev.pixelshop'
-version = '1.0.0-beta.1'
+version = '1.0.0-beta.2'
 
 repositories { maven { url = 'https://maven.terraformersmc.com/releases/' } }
 
@@ -23,6 +23,17 @@ processResources {
 }
 jar { archiveFileName = "pixelshop-26.2-${project.version}.jar" }
 
+tasks.register('liteJar', Jar) {
+    dependsOn classes
+    archiveFileName = "pixelshop-lite-26.2-${project.version}.jar"
+    from(sourceSets.main.output) { exclude 'fabric.mod.json' }
+    from('src/main/resources/fabric.mod.json') {
+        expand(version: project.version)
+        filter { it.replace('"name": "pixelshop"', '"name": "pixelshop Lite"') }
+    }
+}
+assemble.dependsOn liteJar
+
 if (project.hasProperty('playtest')) {
     if (gradle.startParameter.taskNames != ['runClient']) throw new GradleException('Use playtest with runClient only')
     sourceSets.main.java.srcDir 'src/playtest/java'
@@ -30,8 +41,9 @@ if (project.hasProperty('playtest')) {
         filter { it.replace('"dev.pixelshop.Pixelshop"', '"dev.pixelshop.Pixelshop", "dev.pixelshop.Playtest"') }
     }
     tasks.named('runClient') {
-        maxHeapSize=project.hasProperty('guiChecks')?'1152m':'2048m'
-        if(project.hasProperty('guiChecks')) jvmArgs '-XX:ActiveProcessorCount=2','-XX:+UseSerialGC'
+        maxHeapSize='1152m'
+        systemProperty 'pixelshop.features', project.hasProperty('features')
+        jvmArgs '-XX:ActiveProcessorCount=2','-XX:+UseSerialGC'
         systemProperty 'pixelshop.largePhotos', project.hasProperty('largePhotos')
         systemProperty 'pixelshop.studio', project.hasProperty('studio')
         systemProperty 'pixelshop.full', project.hasProperty('full')
