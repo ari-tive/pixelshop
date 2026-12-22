@@ -1,0 +1,32 @@
+plugins { id 'net.fabricmc.fabric-loom' version '1.18.4' }
+
+group = 'dev.pixelshop'
+version = '0.1.0-alpha.1'
+
+repositories { maven { url = 'https://maven.terraformersmc.com/releases/' } }
+
+dependencies {
+    minecraft 'com.mojang:minecraft:26.2'
+    implementation 'net.fabricmc:fabric-loader:0.20.1'
+    implementation 'net.fabricmc.fabric-api:fabric-api:0.161.2+26.2'
+    if (project.hasProperty('menuJar')) implementation files(menuJar)
+    else compileOnly 'com.terraformersmc:modmenu:20.0.5'
+}
+
+java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand(version: project.version) }
+}
+jar { archiveFileName = "pixelshop-26.2-${project.version}.jar" }
+
+if (project.hasProperty('playtest')) {
+    if (gradle.startParameter.taskNames != ['runClient']) throw new GradleException('Use playtest with runClient only')
+    sourceSets.main.java.srcDir 'src/playtest/java'
+    processResources.filesMatching('fabric.mod.json') {
+        filter { it.replace('"dev.pixelshop.Pixelshop"', '"dev.pixelshop.Pixelshop", "dev.pixelshop.Playtest"') }
+    }
+    tasks.named('runClient') { maxHeapSize='2048m' }
+}
+processResources.inputs.property 'playtest', project.hasProperty('playtest')

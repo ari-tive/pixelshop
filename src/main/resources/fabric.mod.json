@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "pixelshop",
+  "version": "${version}",
+  "name": "pixelshop",
+  "description": "Live color grading and photography for Minecraft.",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.pixelshop.Pixelshop"],
+    "modmenu": ["dev.pixelshop.Menu"]
+  },
+  "mixins": ["pixelshop.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "26.2",
+    "java": ">=25",
+    "fabric-api": ">=0.161.2"
+  },
+  "suggests": { "modmenu": ">=20.0.0" }
+}

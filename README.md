@@ -2,16 +2,24 @@
 
 Color grading and high-resolution screenshots for Minecraft Java Edition **26.2** on **Fabric**.
 
-**In development.** This repository contains the first 12 [preset definitions](src/main/resources/assets/pixelshop/presets.json). There is no playable build yet. The editor, shortcuts and screenshot modes below are planned for the client mod.
+**Alpha.** The editor includes 12 [presets](src/main/resources/assets/pixelshop/presets.json), live world grading and 136 adjustable values. The HUD and editor keep their original colors.
+
+## Install
+
+Use Minecraft Java 26.2 with Java 25, Fabric Loader 0.20.1 and Fabric API 0.161.2+26.2. Place the pixelshop JAR and Fabric API in the instance's `mods` folder. Mod Menu 20.0.5 is optional. Install on the client only.
+
+To build from source, run `./gradlew build` or `.\gradlew.bat build` on Windows with JDK 25. Find the mod in `build/libs`. To use a local Mod Menu JAR, add `-PmenuJar=/path/to/modmenu.jar`.
 
 ## Using the editor
 
-1. Join a world and press **Right Shift** to open the editor. Mod Menu will open the same screen from **pixelshop → Configure**.
-2. Pick a preset to see its settings on the sliders. Start with **Neutral** to build a look from scratch.
+1. Join a world and press **Right Shift** to open the editor. Mod Menu opens the same screen from **pixelshop → Configure**.
+2. Click the current look at the top left to pick a preset. Start with **Neutral** to build a look from scratch.
 3. Adjust light, color, curves or grading wheels while watching the world preview. Changing a value switches the preset name to **Custom**.
 4. Hold **Compare** to see the original scene. Choose **Done** to save your settings or **Cancel** to restore the look you opened with.
 
 For a cool, muted look, choose **Cold**. Its starting values are Temperature −24, Tint +3, Saturation 92% and Contrast +6. Raise Saturation to 100% to keep the cooler colors at their original intensity.
+
+Scroll to reveal more controls. Drag a slider or a grading wheel, double-click a slider to reset it, or click its label and use the left and right arrow keys for fine adjustments. Curves use three adjustable points per channel. The Balance controls adjust red, green and blue separately in dark, middle and light tones. The configuration lives in `config/pixelshop.json`.
 
 ## Presets
 
@@ -24,7 +32,7 @@ Each preset starts from neutral and changes only the listed settings in its reci
 | Light and weather | Cold, Golden Hour, Dusk, Clear Day |
 | Stylized color | Teal & Orange, Faded Film, Forest, Soft Pastel |
 
-## Taking screenshots
+## Planned screenshot controls
 
 Choose a resolution in **Capture**, save the grade and press **F8**. The planned output is a PNG in the game's `screenshots` folder with the current grade applied. **F2** keeps its usual Minecraft behavior.
 
