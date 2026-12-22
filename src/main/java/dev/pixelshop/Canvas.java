@@ -115,7 +115,11 @@ final class Canvas implements AutoCloseable {
                 g.drawPolyline(new int[]{-3,-7,-3},new int[]{-7,-3,1},3);
                 g.drawLine(-7,-3,2,-3); g.drawArc(-2,-3,9,9,-90,180); g.drawLine(2,6,-2,6);
             }
-            case "Reset" -> { g.drawArc(-6,-6,12,12,135,295); g.drawPolyline(new int[]{-6,-6,-2},new int[]{-7,-3,-3},3); }
+            case "Reset" -> {
+                stroke(1.65f);
+                g.draw(new Arc2D.Double(-6,-6,12,12,215,305,Arc2D.OPEN));
+                g.drawPolyline(new int[]{-6,-6,-1},new int[]{-7,-2,-2},3);
+            }
             case "Down" -> g.drawPolyline(new int[]{-4,0,4},new int[]{-2,2,-2},3);
         }
         g.setTransform(transform);

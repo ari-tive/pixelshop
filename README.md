@@ -2,11 +2,11 @@
 
 Color grading and high-resolution screenshots for Minecraft Java Edition **26.2** on **Fabric**.
 
-**Alpha.** The editor includes 12 [presets](src/main/resources/assets/pixelshop/presets.json), live world grading and 160 adjustable values. The HUD hides while editing and returns when you close the editor.
+**Version 1 · Beta 1** includes 12 [presets](src/main/resources/assets/pixelshop/presets.json), live color grading and 160 adjustable values. The HUD hides while editing and returns when you close the editor.
 
 ## Install
 
-Use Minecraft Java 26.2 with Java 25, Fabric Loader 0.20.1 and Fabric API 0.161.2+26.2. Place the pixelshop JAR and Fabric API in the instance's `mods` folder. Mod Menu 20.0.5 is optional. Install on the client only.
+Use Minecraft Java 26.2 with Java 25, Fabric Loader 0.20.1 and Fabric API 0.161.2+26.2. Place the [pixelshop JAR](https://github.com/ari-tive/pixelshop/releases/tag/v1.0.0-beta.1) and Fabric API in the instance's `mods` folder. Replace any older pixelshop JAR. Mod Menu 20.0.5 is optional. Install on the client only.
 
 To build from source, run `./gradlew build` or `.\gradlew.bat build` on Windows with JDK 25. Find the mod in `build/libs`. To use a local Mod Menu JAR, add `-PmenuJar=/path/to/modmenu.jar`.
 
@@ -20,6 +20,12 @@ To build from source, run `./gradlew build` or `.\gradlew.bat build` on Windows 
 For a cool, muted look, choose **Cold**. Its starting values are Temperature −24, Tint +3, Saturation 92% and Contrast +6. Raise Saturation to 100% to keep the cooler colors at their original intensity.
 
 Scroll to reveal more controls. Drag a slider or a grading wheel, double-click a slider to reset it, or click its label and use the left and right arrow keys for fine adjustments. The curved arrow beside a tool's heading resets that section. **Reset** in the top bar restores the entire grade to Neutral.
+
+### Include GUI
+
+Check **Include GUI** in the top bar and choose **Done** to apply the grade to the entire game frame, including the hotbar, boss bars, chat, custom screens and the editor. Uncheck it to grade only the world. The default is off, including when upgrading from alpha. Switching presets keeps your choice.
+
+HUDs drawn into Minecraft's main frame before presentation are included. Overlays drawn later or in a separate window are outside the filter. Lunar Client and Feather Client have not been verified. High-resolution F8 photos still exclude the HUD.
 
 ### Appearance
 
@@ -82,3 +88,5 @@ Previews load in the background at up to 1920 × 1080. The original photo retain
 Run `./gradlew runClient` for a development instance. Use `./gradlew runClient -Pplaytest` only in a disposable development instance. This creates a world, writes test screenshots and changes the development instance's settings. The default test covers the 8K countdown, cancelling 32K, an unpaused 4K shot and gallery navigation. Add `-PlargePhotos` to finish the 32K shot instead of cancelling. The playtest entrypoint is excluded from normal builds.
 
 Add `-Pstudio` to exercise theme switching, color controls and preset selection. Add `-Pstudio -Pfull` to follow that with the default playtest.
+
+Use `-Pplaytest -PguiChecks` to compare HUD and custom screen captures with Include GUI off and on.

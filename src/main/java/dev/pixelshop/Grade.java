@@ -101,6 +101,7 @@ final class Grade {
     int resolution = 4;
     Appearance appearance=Appearance.Glass;
     boolean histogram=true;
+    boolean includeGui;
     int[] values = controls.stream().mapToInt(Control::start).toArray();
     Grade copy() {
         Grade g = new Grade();
@@ -108,6 +109,7 @@ final class Grade {
         g.resolution = resolution;
         g.appearance=appearance;
         g.histogram=histogram;
+        g.includeGui=includeGui;
         g.values = values.clone();
         return g;
     }
@@ -143,6 +145,7 @@ final class Grade {
             if(obj.has("appearance")) for(var look:Appearance.values())
                 if(look.name().equals(obj.get("appearance").getAsString())) g.appearance=look;
             if(obj.has("histogram")) g.histogram=obj.get("histogram").getAsBoolean();
+            if(obj.has("includeGui")) g.includeGui=obj.get("includeGui").getAsBoolean();
             int k = obj.get("resolution").getAsInt();
             if (k==8 || k==32) g.resolution=k;
             Grade preset = presets.get(obj.get("preset").getAsString());
@@ -157,6 +160,7 @@ final class Grade {
         obj.addProperty("resolution",resolution);
         obj.addProperty("appearance",appearance.name());
         obj.addProperty("histogram",histogram);
+        obj.addProperty("includeGui",includeGui);
         for (int i=0;i<values.length;i++) {
             Control c=controls.get(i);
             obj.addProperty(c.key,(double)values[i]/c.units);

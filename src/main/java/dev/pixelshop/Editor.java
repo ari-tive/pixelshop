@@ -59,6 +59,7 @@ final class Editor extends Screen {
         next.appearance=grade().appearance;
         next.resolution=grade().resolution;
         next.histogram=showHistogram;
+        next.includeGui=grade().includeGui;
         Pixelshop.current=next;
     }
     private void preset(String name) {
@@ -144,6 +145,15 @@ final class Editor extends Screen {
         ui.box(220,20,151,30,8,alpha(style.text,over?44:21));
         ui.text(grade().name,232,35,12,style.text,true,0);
         ui.icon("Down",355,35,style.sub);
+        int check=W-402;
+        boolean guiHover=region("Include GUI",check-4,20,97,30,()->grade().includeGui=!grade().includeGui);
+        if(guiHover) ui.box(check-4,20,97,30,7,alpha(style.text,24));
+        ui.box(check,28,14,14,4,new Color(grade().includeGui?style.accent:style.sub));
+        if(grade().includeGui) {
+            ui.line(check+3,35,check+6,38,new Color(style.onAccent),1.8f);
+            ui.line(check+6,38,check+11,32,new Color(style.onAccent),1.8f);
+        } else ui.box(check+1,29,12,12,3,new Color(style.base));
+        ui.label("Include GUI",check+20,35);
         tool("Undo",W-307,20,!undo.isEmpty(),()->history(undo,redo));
         tool("Redo",W-273,20,!redo.isEmpty(),()->history(redo,undo));
         tool("Reset",W-239,20,true,()->preset("Neutral"));

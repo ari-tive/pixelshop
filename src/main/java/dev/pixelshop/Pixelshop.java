@@ -27,9 +27,16 @@ public final class Pixelshop implements ClientModInitializer {
     public static void render() {
         var mc=Minecraft.getInstance();
         if(mc.gui.screen() instanceof Capture capture) capture.capture(mc.gameRenderer.mainRenderTarget());
-        else if (!compare && mc.level!=null) pass.apply(mc.gameRenderer.mainRenderTarget(),current,0,0,1,1);
+        else if (!compare && !current.includeGui && mc.level!=null) pass.apply(mc.gameRenderer.mainRenderTarget(),current,0,0,1,1);
         if(mc.gui.screen() instanceof Editor editor && mc.level!=null)
             editor.backdrop(mc.gameRenderer.mainRenderTarget());
+    }
+    public static void beforePresent() {
+        if(current==null || !current.includeGui || compare) return;
+        var mc=Minecraft.getInstance();
+        if(!mc.isGameLoadFinished() || capturing()) return;
+        var target=mc.gameRenderer.mainRenderTarget();
+        if(target.getColorTextureView()!=null) pass.apply(target,current,0,0,1,1);
     }
     public static boolean editing() {
         var mc=Minecraft.getInstance();

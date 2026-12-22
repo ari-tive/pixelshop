@@ -12,6 +12,7 @@ import java.util.*;
 
 public class Playtest implements ClientModInitializer {
     int tick, stage, index;
+    final GuiChecks guiChecks=new GuiChecks();
     long requested;
     boolean preview;
     net.minecraft.client.player.ClientInput input;
@@ -78,6 +79,9 @@ public class Playtest implements ClientModInitializer {
                     create.setAccessible(true);
                     stage++;
                     create.invoke(screen);
+                } else if (stage==2 && mc.level!=null && (screen==null || index>0) && Boolean.getBoolean("pixelshop.guiChecks")) {
+                    index++;
+                    guiChecks.tick(mc,key->click(screen,key));
                 } else if (stage==2 && mc.level!=null && screen==null) {
                     stage++;
                     if(Boolean.getBoolean("pixelshop.studio")) Pixelshop.current=Grade.presets.get("Golden Hour").copy();
