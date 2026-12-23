@@ -12,7 +12,7 @@ final class FileAudit {
     static void run() throws Exception {
         var grade=new Grade();
         var o=grade.options;
-        o.professional=true;
+        o.mode=Options.Mode.Professional;
         for(int i=0;i<160;i++) {
             var c=Grade.controls.get(i);
             grade.set(i,c.max());
@@ -26,7 +26,7 @@ final class FileAudit {
             check(o.width(grade)==k*960 && o.height(grade)==k*540,"Output "+k);
         }
         grade.resolution=4;
-        if(!Options.LITE) {
+        {
             o.customWidth=1008; o.customHeight=503;
             int[] heights={567,1008,756,432,1792,503};
             for(int i=0;i<6;i++) {o.ratio=i;check(o.height(grade)==heights[i],"Aspect "+i);}
@@ -76,7 +76,7 @@ final class FileAudit {
             catch(java.io.IOException expected) {}
             var dest=photo.rename("renamed");
             check(!Feedback.read(dest).isEmpty() && !Files.exists(Feedback.side(path)),"Metadata rename");
-            if(!Options.LITE) {
+            {
                 o.watermark="photo test";
                 for(int format=0;format<=2;format++) {
                     o.format=format;

@@ -22,7 +22,7 @@ final class Grade {
     static final String[] bands = {"Red","Orange","Yellow","Green","Aqua","Blue","Purple","Magenta"};
     static final String[] zones = {"Shadow","Midtone","Highlight","Global"};
     static final Gson gson = new GsonBuilder().setPrettyPrinting().create();
-    static final Path file = FabricLoader.getInstance().getConfigDir().resolve(Options.LITE?"pixelshop-lite.json":"pixelshop.json");
+    static final Path file = FabricLoader.getInstance().getConfigDir().resolve("pixelshop.json");
 
     static void add(String page, String label, int min, int max, int start) {
         String key = label.substring(0,1).toLowerCase(Locale.ROOT) + label.substring(1).replace(" ","");
@@ -144,11 +144,22 @@ final class Grade {
         }
     }
     static Grade load() {
-        if (Files.exists(file)) try {
-            var obj = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+        return load(file,file.resolveSibling("pixelshop-lite.json"));
+    }
+    static Grade load(Path primary,Path legacyLite) {
+        boolean lite=!Files.exists(primary);
+        Path source=lite?legacyLite:primary;
+        if (Files.exists(source)) try {
+            var obj = JsonParser.parseString(Files.readString(source)).getAsJsonObject();
             Grade g = new Grade();
             g.read(obj);
-            if(obj.has("options")) g.options=gson.fromJson(obj.get("options"),Options.class);
+            if(obj.has("options")) {
+                var settings=obj.getAsJsonObject("options");
+                g.options=gson.fromJson(settings,Options.class);
+                if(!settings.has("mode") && settings.has("professional") && settings.get("professional").getAsBoolean())
+                    g.options.mode=Options.Mode.Professional;
+            }
+            if(lite) g.options.mode=Options.Mode.Lightweight;
             g.options.normalize();
             if(obj.has("fx")) g.fx=Effects.read(obj.get("fx"));
             if(obj.has("lut")) g.lut=obj.get("lut").getAsString();
@@ -168,7 +179,8 @@ final class Grade {
         } catch (Exception e) { LoggerFactory.getLogger("pixelshop").warn("Cannot read settings",e); }
         return new Grade();
     }
-    void save() throws IOException {
+    void save() throws IOException { save(file); }
+    void save(Path file) throws IOException {
         JsonObject obj = new JsonObject();
         obj.addProperty("preset",name);
         obj.add("options",gson.toJsonTree(options));

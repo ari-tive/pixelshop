@@ -2,15 +2,25 @@
 
 Color grading and high-resolution screenshots for Minecraft Java Edition **26.2** on **Fabric**.
 
-**Version 1 · Beta 5 development** includes 12 [presets](src/main/resources/assets/pixelshop/presets.json), live color grading and 160 adjustable values. The HUD hides while editing and returns when you close the editor.
+**Gamma 1.0.0** includes 12 [presets](src/main/resources/assets/pixelshop/presets.json), live color grading and 160 adjustable values. The HUD hides while editing and returns when you close the editor.
 
-Builds include two alternatives with the same mod ID. Install only one. **pixelshop Lite** exposes Light, Color, Photo filter and Effects, built-in looks and the gallery. It skips editor blur, refreshes the open histogram every two seconds and uses `pixelshop-lite.json`. Full starts in Normal mode. Open **Settings → Professional mode** to reveal advanced controls. Use Back and Done to save.
+Install one file, `pixelshop-26.2-1.0.0-gamma.jar`. Remove previous Full and Lite JARs from the instance's mods folder. Press **Right Shift → Settings** and select a mode at the top. Click **Done** to save or **Cancel** to revert.
 
-**Screenshot flicker** and **Screenshot details** start enabled in both editions. F2 and F8 flash the screen after a successful save. **Details appear only on photos**, never on the live HUD. The original PNG stays clean. A matching `.pixelshop.json` stores the enabled fields so you can switch **Details on/off** in Screenshots without duplicating a large image. The default setting controls gallery visibility. Disable individual fields under **Settings → Details and position** before capture to exclude them from the file. Coordinates are included by default. Only share the clean PNG if the location is private. **Export** creates a second PNG with the current theme and visible fields baked in.
+| Mode | Available tools |
+| --- | --- |
+| Lightweight | Light, Color, Photo filter, Effects, built-in looks and the gallery. Skips editor blur and refreshes the open histogram every two seconds. |
+| Normal | All 12 standard adjustment sections. Default for new installations. |
+| Professional | Normal tools plus LUTs, masks, custom presets, photo editing, experimental capture sizes and other advanced controls. |
+
+Changing modes keeps the current base grade. Professional effects and capture overrides are inactive outside Professional mode. Normal and Professional retain the optional Low-end mode switch.
+
+Gamma reads `config/pixelshop.json` first, including the old Professional toggle. If only `config/pixelshop-lite.json` exists, Gamma opens it in Lightweight mode. **Done** writes the unified `pixelshop.json` and leaves the Lite file untouched.
+
+**Screenshot flicker** and **Screenshot details** start enabled in all modes. F2 and F8 flash the screen after a successful save. **Details appear only on photos**, never on the live HUD. The original PNG stays clean. A matching `.pixelshop.json` stores the enabled fields so you can switch **Details on/off** in Screenshots without duplicating a large image. The default setting controls gallery visibility. Disable individual fields under **Settings → Details and position** before capture to exclude them from the file. Coordinates are included by default. Only share the clean PNG if the location is private. **Export** creates a second PNG with the current theme and visible fields baked in.
 
 ### Professional workspace
 
-Open **Settings** on the bottom bar. The first switch in the right inspector enables Professional mode. Professional tools appear alongside the original tools in **Adjustments** on the left. Scroll that list to reach additional tools. The histogram stays above the controls on the right. Scroll those controls or use the arrows. The toolbar, preview and adjustments stay in place. Click a setting's value to type, press Enter to apply or Escape to go back. Click Done to save. Right-click an adjustment to pin it. Search and pins lets you find any of the 160 adjustments.
+Open **Settings** on the bottom bar. Select **Professional** at the top of the right inspector. Professional tools appear alongside the original tools in **Adjustments** on the left. Scroll that list to reach additional tools. The histogram stays above the controls on the right. Scroll those controls or use the arrows. The toolbar, preview and adjustments stay in place. Click a setting's value to type, press Enter to apply or Escape to go back. Click Done to save. Right-click an adjustment to pin it. Search and pins lets you find any of the 160 adjustments.
 
 - **Grading and masks** includes auto exposure, neutral balance, scene sampling, filter intensity, RGB distance and luminance masks, clipping warnings and split preview. The picker reports RGB, hex and HSL and sets the mask target. Increase the radius to enable the mask.
 - **Cinematic effects** includes bloom, color fringing, scratches, dust, halation, lens distortion, sharpening, depth blur, dithering, duotone and letterboxing. Depth depends on the renderer. F8 omits split preview, clipping warnings and lens distortion to keep tile edges aligned.
@@ -83,15 +93,15 @@ Each preset starts from neutral and changes only the listed settings in its reci
 
 In singleplayer or multiplayer, choose a resolution along the bottom of the editor, click **Done**, then press **F8**. The photo is saved as a graded PNG without the HUD or held item. Use **Open file** or **Open folder** in the local chat message after saving. **F2** takes a normal Minecraft screenshot. Both pixelshop shortcuts can be changed in Controls.
 
-In either edition, open **Right Shift → Settings → Screenshot folder → Choose folder**. Select an existing writable folder, then click **Done**. Standard F2 screenshots, F8 photos, their metadata and the gallery use that exact directory. Choose a dedicated folder because the gallery lists all PNGs there. Switching folders leaves existing files in place. **Restore Minecraft default** returns to the instance's `screenshots` folder.
+In any mode, open **Right Shift → Settings → Screenshot folder → Choose folder**. Select an existing writable folder, then click **Done**. Standard F2 screenshots, F8 photos, their metadata and the gallery use that exact directory. Choose a dedicated folder because the gallery lists all PNGs there. Switching folders leaves existing files in place. **Restore Minecraft default** returns to the instance's `screenshots` folder.
 
 | Mode | Image size |
 | --- | ---: |
 | 4K | 3,840 × 2,160 |
 | 8K | 7,680 × 4,320 |
 | 32K | 30,720 × 17,280 |
-| 64K (experimental, Full Pro) | 61,440 × 34,560 |
-| 128K (experimental, Full Pro) | 122,880 × 69,120 |
+| 64K (experimental, Professional) | 61,440 × 34,560 |
+| 128K (experimental, Professional) | 122,880 × 69,120 |
 
 With **Professional mode** on, open **Adjustments → Photography → Extreme sizes**. Choose one size and click **Done**. F8 shows an estimated duration, available storage and uncompressed size before you start the countdown. Click the experimental size on the bottom bar to restore the regular sizes.
 
@@ -116,11 +126,11 @@ Previews load in the background at up to 1920 × 1080. The original photo retain
 
 ## Development
 
-Run `./gradlew runClient` for a development instance. Use `./gradlew runClient -Pplaytest` only in a disposable development instance. World-based tests reuse one save marked with `.pixelshop-playtest` in `run/saves/`. The runner creates a dedicated world if no marked save exists. Tests write screenshots and change the development instance's settings. Successful `-Pstorage` and `-Pextreme` runs remove their temporary F2 and F8 photos and metadata. The default test covers the 8K countdown, cancelling 32K, an unpaused 4K shot and gallery navigation. Add `-PlargePhotos` to finish the 32K shot instead of cancelling. Use `-Pplaytest -PliteCheck` for the Lite editor smoke test. Use `-Pplaytest -Pfeatures` for the professional workspace, screenshot themes, F8 outputs and gallery edit checks. The playtest entrypoint is excluded from normal builds.
+Run `./gradlew runClient` for a development instance. Use `./gradlew runClient -Pplaytest` only in a disposable development instance. World-based tests reuse one save marked with `.pixelshop-playtest` in `run/saves/`. The runner creates a dedicated world if no marked save exists. Tests write screenshots and change the development instance's settings. Successful `-Pstorage` and `-Pextreme` runs remove their temporary F2 and F8 photos and metadata. The default test covers the 8K countdown, cancelling 32K, an unpaused 4K shot and gallery navigation. Add `-PlargePhotos` to finish the 32K shot instead of cancelling. Use `-Pplaytest -Ppanels` for Beta config migration, mode switching and Lightweight presets. Use `-Pplaytest -Pfeatures` for the professional workspace, screenshot themes, F8 outputs and gallery edit checks. The playtest entrypoint is excluded from normal builds.
 
 Add `-Pstudio` to exercise theme switching, color controls and preset selection. Add `-Pstudio -Pfull` to follow that with the default playtest.
 
-Use `-Pplaytest -Paudit` for Full or `-Pplaytest -PliteAudit` for Lite. These runs create disposable files and a world in the development instance. They compare GPU output for individual controls, exercise the gallery and check settings in-game. Look for AUDIT results and completion markers in the client log.
+Use `-Pplaytest -Paudit` to compare GPU output for individual controls, exercise the gallery and check settings in-game. Look for AUDIT results and completion markers in the client log.
 
 ### Beta 5 checks
 

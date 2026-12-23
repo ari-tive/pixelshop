@@ -1,13 +1,13 @@
 package dev.pixelshop;
 
 import java.util.*;
-import net.fabricmc.loader.api.FabricLoader;
 
 final class Options {
-    static final boolean LITE=FabricLoader.getInstance().getModContainer("pixelshop").orElseThrow().getMetadata().getName().endsWith(" Lite");
+    enum Mode { Lightweight, Normal, Professional }
+    Mode mode=Mode.Normal;
     static final String[] corners={"Top right","Top left","Bottom right","Bottom left"};
     static final String[] fields={"Coordinates","Dimension","Exposure","Field of view","Resolution","Preset","Date & time","Temperature","Saturation","Yaw","Biome"};
-    boolean professional,performance,bake,adaptive=true,details=true,flicker=true;
+    boolean performance,bake,adaptive=true,details=true,flicker=true;
     int panelWidth,inset,extreme;
     boolean extremeEnabled() { return pro() && (extreme==64 || extreme==128); }
     int corner=1,seconds=5,flash=45,scale=100,opacity=100,accent,grid,timer,burst=1,ratio,customWidth,customHeight;
@@ -18,9 +18,11 @@ final class Options {
     Set<Integer> pins=new LinkedHashSet<>();
     Map<String,String> rules=new LinkedHashMap<>(), shortcuts=new LinkedHashMap<>(),albums=new LinkedHashMap<>();
     Set<String> favorites=new HashSet<>();
-    boolean pro() { return !LITE && professional; }
-    boolean fast() { return performance || LITE; }
+    boolean lightweight() { return mode==Mode.Lightweight; }
+    boolean pro() { return mode==Mode.Professional; }
+    boolean fast() { return performance || lightweight(); }
     void normalize() {
+        if(mode==null) mode=Mode.Normal;
         screenshotFolder=PhotoStorage.normalize(screenshotFolder);
         corner=Math.clamp(corner,0,3); waterCorner=Math.clamp(waterCorner,0,3);
         ratio=Math.clamp(ratio,0,5); format=Math.clamp(format,0,2);

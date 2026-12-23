@@ -97,22 +97,6 @@ public class Playtest implements ClientModInitializer {
                     mc.gui.setScreen(new Editor(null));
                 } else if(Boolean.getBoolean("pixelshop.panels") && screen instanceof Editor editor) {
                     if(panels.tick(editor,key->click(editor,key))) mc.stop();
-                } else if(Boolean.getBoolean("pixelshop.liteCheck") && screen instanceof TitleScreen) {
-                    if(!Options.LITE || Pixelshop.current.options.pro()) throw new AssertionError("Lite edition");
-                    mc.gui.setScreen(new Editor(null));
-                } else if(Boolean.getBoolean("pixelshop.liteCheck") && screen instanceof Editor editor) {
-                    if(index==0) click(screen,"Settings");
-                    else if(index==2) {
-                        if(editor.settings.items.stream().anyMatch(a->a.label().contains("Professional"))) throw new AssertionError("Lite controls");
-                        click(screen,"Settings back");
-                    } else if(index==4) click(screen,"Presets");
-                    else if(index==6) click(screen,"Grayscale");
-                    else if(index==8) {
-                        if(Pixelshop.current.values[11]!=0) throw new AssertionError("Grayscale preset");
-                        System.out.println("LITE COMPLETE");
-                        mc.stop();
-                    }
-                    index++;
                 } else if (stage==0 && screen instanceof TitleScreen) {
                     stage++;
                     mc.options.pauseOnLostFocus=false;
@@ -143,7 +127,7 @@ public class Playtest implements ClientModInitializer {
                         var g=new Grade();
                         g.resolution=32;
                         if(Boolean.getBoolean("pixelshop.extreme")) {
-                            g.options.professional=true; g.options.extreme=64;
+                            g.options.mode=Options.Mode.Professional; g.options.extreme=64;
                         }
                         var folder=Files.createTempDirectory(mc.gameDirectory.toPath().toAbsolutePath().normalize(),"Photo test ");
                         storageTest=folder;
@@ -206,42 +190,31 @@ public class Playtest implements ClientModInitializer {
                             if(!e.showHistogram || e.histogram.revision==0) throw new AssertionError("No low-end histogram");
                             click(screen,"Settings");
                         }
-                        case 4 -> {
-                            var e=(Editor)screen;
-                            if(Options.LITE) {
-                                if(e.settings.items.stream().anyMatch(a->a.label().contains("Professional"))) throw new AssertionError("Pro in Lite");
-                            } else click(screen,"option0");
-                        }
-                        case 5 -> {
-                            if(!Options.LITE) click(screen,"LUTs");
-                            else click(screen,"Settings back");
-                        }
-                        case 6 -> {if(!Options.LITE) click(screen,"option0");}
+                        case 4 -> click(screen,"Professional");
+                        case 5 -> click(screen,"LUTs");
+                        case 6 -> click(screen,"option0");
                         case 7 -> {
-                            if(!Options.LITE) {
-                                if(!Pixelshop.current.lut.equals("Amber")) throw new AssertionError("Enable LUT");
-                                click(screen,"option2");
-                            }
+                            if(!Pixelshop.current.lut.equals("Amber")) throw new AssertionError("Enable LUT");
+                            click(screen,"option2");
                         }
                         case 8 -> {
-                            if(!Options.LITE && !Pixelshop.current.lut.equals("Glacier")) throw new AssertionError("Select LUT");
+                            if(!Pixelshop.current.lut.equals("Glacier")) throw new AssertionError("Select LUT");
                             Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(),image->{
-                                try(image) {image.writeToFile(Path.of(Options.LITE?"Lite-panel.png":"Full-panel.png"));}
+                                try(image) {image.writeToFile(Path.of("Professional-panel.png"));}
                                 catch(Exception ex) {throw new RuntimeException(ex);}
                             });
                         }
-                        case 9 -> {if(!Options.LITE) click(screen,"option0");}
+                        case 9 -> {click(screen,"option0");}
                         case 10 -> {
                             if(!Pixelshop.current.lut.isEmpty()) throw new AssertionError("Disable LUT");
-                            if(!Options.LITE) click(screen,"Presets");
+                            click(screen,"Presets");
                         }
                         case 12 -> {
-                            if(!Options.LITE) click(screen,"Neutral");
-                            else click(screen,"Color");
+                            click(screen,"Neutral");
                         }
                         case 13 -> click(screen,"Cancel");
                         case 14 -> {
-                            System.out.println("AUDIT UI COMPLETE "+(Options.LITE?"Lite":"Full"));
+                            System.out.println("AUDIT UI COMPLETE Professional");
                             uiDone=true;checks=0;
                         }
                     }
@@ -255,7 +228,7 @@ public class Playtest implements ClientModInitializer {
                         mc.gui.setScreen(new Editor(null));
                     } else if(index==2) click(screen,"Settings");
                     else if(index==4) {
-                        click(screen,"option0");
+                        click(screen,"Professional");
                         if(!Pixelshop.current.options.pro()) throw new AssertionError("Professional");
                     } else if(index==6) {
                         Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(),image->{
@@ -421,7 +394,7 @@ public class Playtest implements ClientModInitializer {
                     stage++;
                 } else if(stage==15 && screen instanceof Editor) {
                     System.out.println("PLAYTEST COMPLETE");
-                    if(auditing && !Options.LITE) {
+                    if(auditing) {
                         screen.onClose(); extended=true; stage=2;index=0;
                     } else mc.stop();
                 }

@@ -35,7 +35,7 @@ final class LibraryAudit {
         switch(stage++) {
             case 0 -> {
                 started=true;
-                g=new Grade();g.options.professional=true;
+                g=new Grade();g.options.mode=Options.Mode.Professional;
                 g.set(11,74);
                 Pixelshop.current=g;
                 for(String name:List.of("Blue hour","Copper light","Moonlit ridge","Winter sky","Soft daylight","Rainy afternoon")) {

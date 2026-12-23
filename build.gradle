@@ -1,7 +1,7 @@
 plugins { id 'net.fabricmc.fabric-loom' version '1.18.4' }
 
 group = 'dev.pixelshop'
-version = '1.0.0-beta.5'
+version = '1.0.0-gamma'
 
 repositories { maven { url = 'https://maven.terraformersmc.com/releases/' } }
 
@@ -23,35 +23,19 @@ processResources {
 }
 jar { archiveFileName = "pixelshop-26.2-${project.version}.jar" }
 
-tasks.register('liteJar', Jar) {
-    dependsOn classes
-    archiveFileName = "pixelshop-lite-26.2-${project.version}.jar"
-    from(sourceSets.main.output) { exclude 'fabric.mod.json' }
-    from('src/main/resources/fabric.mod.json') {
-        expand(version: project.version)
-        filter { it.replace('"name": "pixelshop"', '"name": "pixelshop Lite"') }
-    }
-}
-assemble.dependsOn liteJar
-
 if (project.hasProperty('playtest')) {
     if (gradle.startParameter.taskNames != ['runClient']) throw new GradleException('Use playtest with runClient only')
-    processResources.inputs.property 'liteCheck', project.hasProperty('liteCheck') || project.hasProperty('liteAudit')
-    if(project.hasProperty('liteCheck') || project.hasProperty('liteAudit')) processResources.filesMatching('fabric.mod.json') {
-        filter { it.replace('"name": "pixelshop"', '"name": "pixelshop Lite"') }
-    }
     sourceSets.main.java.srcDir 'src/playtest/java'
     processResources.filesMatching('fabric.mod.json') {
         filter { it.replace('"dev.pixelshop.Pixelshop"', '"dev.pixelshop.Pixelshop", "dev.pixelshop.Playtest"') }
     }
     tasks.named('runClient') {
         maxHeapSize='1152m'
-        systemProperty 'pixelshop.liteCheck', project.hasProperty('liteCheck')
         systemProperty 'pixelshop.panels', project.hasProperty('panels')
         systemProperty 'pixelshop.extreme', project.hasProperty('extreme')
         systemProperty 'pixelshop.library', project.hasProperty('library')
         systemProperty 'pixelshop.storage', project.hasProperty('storage')
-        systemProperty 'pixelshop.audit', project.hasProperty('audit') || project.hasProperty('liteAudit')
+        systemProperty 'pixelshop.audit', project.hasProperty('audit')
         systemProperty 'pixelshop.features', project.hasProperty('features')
         jvmArgs '-XX:ActiveProcessorCount=2','-XX:+UseSerialGC'
         systemProperty 'pixelshop.largePhotos', project.hasProperty('largePhotos')

@@ -42,7 +42,7 @@ final class InteractionAudit {
         switch(step++) {
             case 0 -> {
                 Pixelshop.current=g=new Grade();
-                if(!Options.LITE) {g.options.professional=true;profiles(mc);}
+                g.options.mode=Options.Mode.Professional;profiles(mc);
                 editor=new Editor(null);
                 mc.gui.setScreen(editor);
             }
@@ -70,7 +70,6 @@ final class InteractionAudit {
             case 8 -> {check(g.values[11]==0,"Redo");click.accept("Reset");}
             case 9 -> {
                 check(g.values[11]==100,"Reset");
-                if(Options.LITE) {click.accept("Cancel");return true;}
                 var p=editor.location("slider11",.5,.25);
                 editor.mouseClicked(new MouseButtonEvent(p.x,p.y,new MouseButtonInfo(1,0)),false);
                 check(g.options.pins.contains(11),"Pin");

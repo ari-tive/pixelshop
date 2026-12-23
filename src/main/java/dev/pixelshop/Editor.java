@@ -15,6 +15,16 @@ import java.util.*;
 import static dev.pixelshop.Canvas.alpha;
 
 final class Editor extends Screen {
+    private static final List<String> essentials=List.of("Light","Color","Filter","Effects");
+    void switchMode(Options.Mode mode) {
+        grade().options.mode=mode;
+        if(grade().options.lightweight() && !essentials.contains(page)) page="Color";
+        navOffset=scroll=0;
+        focused=-1;
+        collapsed=false;
+        clearPreviews();
+        dirty=true;
+    }
     private static final List<String> tools=List.of("Light","Color","Grading","Curves","Mixer","Levels",
         "Balance","Channels","Selective","Mapping","Filter","Effects");
     private static final List<String> titles=List.of("Light","Color","Color grading","Tone curve","Color mixer","Levels",
@@ -314,7 +324,7 @@ final class Editor extends Screen {
         }
         ui.text("ADJUSTMENTS",27,89,10,style.sub,true,0);
         if(folding && collapsed) return;
-        var rows=new ArrayList<>(Options.LITE?List.of("Light","Color","Filter","Effects"):tools);
+        var rows=new ArrayList<>(grade().options.lightweight()?essentials:tools);
         if(folding) {
             rows.addAll(2,advanced.subList(0,3));
             rows.addAll(advanced.subList(3,advanced.size()));

@@ -17,7 +17,7 @@ public final class Pixelshop implements ClientModInitializer {
         var edit=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.pixelshop.edit",GLFW.GLFW_KEY_RIGHT_SHIFT,category));
         var photo=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.pixelshop.photo",GLFW.GLFW_KEY_F8,category));
         var bypass=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.pixelshop.bypass",GLFW.GLFW_KEY_UNKNOWN,category));
-        var shortcuts=new KeyMapping[Options.LITE?0:4];
+        var shortcuts=new KeyMapping[4];
         for(int i=0;i<shortcuts.length;i++) shortcuts[i]=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.pixelshop.slot"+i,GLFW.GLFW_KEY_UNKNOWN,category));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while(bypass.consumeClick()) bypassed=!bypassed;

@@ -101,6 +101,20 @@ final class Settings {
                 Action action=items.get(i);
                 String label=action.label;
                 int y=panel+47+(i-offset)*35;
+                if(page.equals("Settings") && label.equals("Mode")) {
+                    int span=w-22;
+                    ui.box(x,y,span,32,9,alpha(style.text,16));
+                    int u=x+3;
+                    for(var mode:Options.Mode.values()) {
+                        int size=mode==Options.Mode.Normal?(span-6)/4:mode==Options.Mode.Lightweight?(span-6)*3/8:x+span-3-u;
+                        boolean active=o.mode==mode;
+                        boolean hot=parent.region(mode.name(),u,y,size,32,()->parent.switchMode(mode));
+                        if(active || hot) ui.box(u,y+3,size,26,7,active?new Color(style.accent):alpha(style.text,26));
+                        ui.center(mode.name(),u+size/2,y+16,11,active?style.onAccent:style.text,active);
+                        u+=size;
+                    }
+                    continue;
+                }
                 if(action.run==null) {
                     ui.text(label,x+6,y+16,11,style.sub,false,0);
                     continue;
@@ -110,15 +124,14 @@ final class Settings {
                     if(range!=null && parent.my>=y+19) { parent.checkpoint(); drag=range;move(parent.mx); }
                     else run(action.run);
                 });
-                boolean pro=label.startsWith("Professional mode");
                 boolean toggle=label.endsWith("   ON") || label.endsWith("   OFF");
                 boolean on=label.endsWith("   ON");
                 boolean tab=label.endsWith("  ›");
-                ui.box(x,y,w-22,32,8,alpha(pro?style.accent:style.text,pro?54:hot?38:12));
+                ui.box(x,y,w-22,32,8,alpha(style.text,hot?38:12));
                 int split=label.indexOf("   ");
                 String title=split<0?label:label.substring(0,split);
                 if(tab && split<0) title=title.substring(0,title.length()-3);
-                ui.text(shorten(title,split>=0?25:30),x+9,y+(range==null?16:11),12,pro?style.accent:style.text,pro,0);
+                ui.text(shorten(title,split>=0?25:30),x+9,y+(range==null?16:11),12,style.text,false,0);
                 if(toggle) {
                     ui.box(right-54,y+8,33,17,9,alpha(on?style.accent:style.sub,on?255:80));
                     ui.dot(right-(on?30:45),y+16,6,new Color(on?style.onAccent:style.text));
@@ -164,12 +177,12 @@ final class Settings {
             case "Photo edit" -> parent.photo.tools(this);
             case "Settings" -> {
                 if(parent.photo!=null) tab("Photo edit");
-                else if(!Options.LITE) toggle("Professional mode",o.pro(),()->o.professional=!o.professional);
+                else add("Mode",null);
                 if(parent.photo==null) tab("Screenshot folder");
                 toggle("Screenshot flicker",o.flicker,()->o.flicker=!o.flicker);
                 toggle("Screenshot details",o.details,()->o.details=!o.details);
                 tab("Details and position");
-                toggle("Low-end mode",o.performance,()->o.performance=!o.performance);
+                if(!o.lightweight()) toggle("Low-end mode",o.performance,()->o.performance=!o.performance);
 
             }
             case "Screenshot folder" -> {

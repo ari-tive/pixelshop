@@ -36,7 +36,6 @@ final class RenderAudit {
         target=new TextureTarget("audit",96,64,false,mc.gameRenderer.mainRenderTarget().getColorTexture().getFormat());
         for(var entry:Grade.presets.entrySet()) pair(entry.getKey(),new Grade(),entry.getValue().copy());
         for(int i=0;i<160;i++) {
-            if(Options.LITE && !(i<=13 || i>=57 && i<=69 || i>=153 && i<=155)) continue;
             Grade a=new Grade();
             if(i>=19 && i<=28 && (i-19)%3==0) a.set(i+1,75);
             if(i==31 || i==32) a.set(20,80);
@@ -55,17 +54,17 @@ final class RenderAudit {
             b.set(i,v);
             pair(i+" "+c.label(),a,b);
         }
-        if(!Options.LITE) {
+        {
             cube=Files.createTempFile(Files.createDirectories(Cube.folder),"test-",".cube");
             Files.writeString(cube,"LUT_3D_SIZE 2\n1 1 1\n0 1 1\n1 0 1\n0 0 1\n1 1 0\n0 1 0\n1 0 0\n0 0 0\n");
             for(String name:List.of("Amber","Glacier","Faded film",cube.getFileName().toString())) {
-                var b=new Grade(); b.options.professional=true;b.lut=name;
+                var b=new Grade(); b.options.mode=Options.Mode.Professional;b.lut=name;
                 pair("LUT "+name,new Grade(),b);
             }
             for(int i=0;i<Effects.names.length;i++) {
                 if(i==15 || i==16) continue;
                 var a=new Grade();
-                a.options.professional=true;
+                a.options.mode=Options.Mode.Professional;
                 if(i<8 || i==21) a.set(0,130);
                 if(i>=2 && i<=4) a.fx[1]=45;
                 if(i==19 || i==20) a.fx[18]=80;

@@ -13,11 +13,40 @@ final class PanelAudit {
         rows.addAll(2,Editor.advanced.subList(0,3));
         rows.addAll(Editor.advanced.subList(3,Editor.advanced.size()));
     }
-    boolean tick(Editor editor,Consumer<String> click) {
+    private void configs() throws Exception {
+        var dir=java.nio.file.Files.createTempDirectory("pixelshop-modes");
+        var primary=dir.resolve("pixelshop.json");
+        var legacy=dir.resolve("pixelshop-lite.json");
+        try {
+            check(Grade.load(primary,legacy).options.mode==Options.Mode.Normal,"New install");
+            String beta="""
+                {"preset":"Custom","resolution":8,"saturation":73,"options":{"professional":true,"timer":3}}
+                """;
+            java.nio.file.Files.writeString(legacy,beta.replace("true","false"));
+            var lite=Grade.load(primary,legacy);
+            check(lite.options.lightweight() && lite.options.fast() && lite.values[11]==73,"Beta Lite");
+            java.nio.file.Files.writeString(primary,beta);
+            var full=Grade.load(primary,legacy);
+            check(full.options.pro() && full.options.timer==3 && full.resolution==8,"Beta Full priority");
+            for(var mode:Options.Mode.values()) {
+                full.options.mode=mode;
+                full.save(primary);
+                var saved=Grade.load(primary,legacy);
+                check(saved.options.mode==mode && saved.values[11]==73 && saved.options.timer==3,"Saved "+mode);
+            }
+            check(java.nio.file.Files.readString(legacy).equals(beta.replace("true","false")),"Legacy file changed");
+            System.out.println("CONFIG MIGRATION COMPLETE");
+        } finally {
+            java.nio.file.Files.deleteIfExists(primary);
+            java.nio.file.Files.deleteIfExists(legacy);
+            java.nio.file.Files.deleteIfExists(dir);
+        }
+    }
+    boolean tick(Editor editor,Consumer<String> click) throws Exception {
         var g=Pixelshop.current;
         switch(phase) {
-            case 0 -> click.accept("Settings");
-            case 1 -> click.accept("option0");
+            case 0 -> {configs();click.accept("Settings");}
+            case 1 -> click.accept("Professional");
             case 2 -> {
                 check(g.options.pro(),"Mode");
                 if(!last.isEmpty()) {
@@ -69,13 +98,35 @@ final class PanelAudit {
                 check(g.appearance==Appearance.Pearl,"Appearance");
                 click.accept("Settings");
             }
-            case 9 -> click.accept("option0");
+            case 9 -> {g.options.extreme=64;g.set(11,73);click.accept("Lightweight");}
             case 10 -> {
-                check(!g.options.pro(),"Disable mode");
+                check(g.options.lightweight() && g.options.fast() && !g.options.extremeEnabled(),"Lightweight");
+                for(String tab:List.of("Light","Color","Filter","Effects")) editor.location(tab,.5,.5);
+                try {editor.location("Curves",.5,.5);throw new AssertionError("Hidden curves");}
+                catch(IllegalArgumentException expected) {}
                 for(String tab:Editor.advanced) {
                     try {editor.location(tab,.5,.5);throw new AssertionError("Still visible "+tab);}
                     catch(IllegalArgumentException expected) {}
                 }
+                net.minecraft.client.Screenshot.takeScreenshot(net.minecraft.client.Minecraft.getInstance().gameRenderer.mainRenderTarget(),image->{
+                    try(image) {image.writeToFile(java.nio.file.Path.of("Gamma-modes.png"));}
+                    catch(Exception ex) {throw new RuntimeException(ex);}
+                });
+                click.accept("Normal");
+            }
+            case 11 -> {
+                check(g.options.mode==Options.Mode.Normal && !g.options.fast(),"Normal");
+                editor.location("Curves",.5,.5);
+                click.accept("Professional");
+            }
+            case 12 -> {
+                check(g.options.extremeEnabled() && g.values[11]==73,"Restore Pro settings");
+                click.accept("Lightweight");
+            }
+            case 13 -> click.accept("Presets");
+            case 14 -> click.accept("Grayscale");
+            case 15 -> {
+                check(g.values[11]==0 && g.options.lightweight(),"Lightweight preset");
                 System.out.println("PANEL CHECKS COMPLETE");
                 return true;
             }
