@@ -8,10 +8,10 @@ Live color grading and high-resolution photography for Minecraft Java on Fabric.
 
 ## Get started
 
-**Gamma 1.0.0 · Minecraft 26.2 · Java 25 · Client only**
+**Gamma 1.0.0 · Fabric · Client only**
 
-1. Install [Fabric Loader](https://fabricmc.net/use/installer/) 0.20.1 or later and [Fabric API](https://modrinth.com/mod/fabric-api) 0.161.2+26.2 for Minecraft 26.2.
-2. Put `pixelshop-26.2-1.0.0-gamma.jar` and Fabric API in the instance's `mods` folder. Remove older pixelshop and Lite JARs. [Mod Menu](https://modrinth.com/mod/modmenu) is optional.
+1. [Choose your Minecraft build](docs/VERSIONS.md). The original target is 26.2. Experimental ports cover stable releases from 1.19 through 26.4.1. Install [Fabric Loader](https://fabricmc.net/use/installer/) 0.20.1 or later and [Fabric API](https://modrinth.com/mod/fabric-api) for your release.
+2. Put one matching pixelshop JAR and Fabric API in the instance's `mods` folder. Remove older pixelshop and Lite JARs. [Mod Menu](https://modrinth.com/mod/modmenu) integration is optional on 26.x.
 3. Join a world and press **Right Shift**. Open the preset menu and choose **Cold**. In **Color**, raise Saturation from 92% to 100%. The preset becomes **Custom**.
 4. Hold **Compare** to see the original. Choose **Done** to keep your changes or **Cancel** to revert.
 
@@ -46,4 +46,4 @@ Start with **4K**. Choose **8K** or **32K** for more detail. Professional mode a
 
 ## Build from source
 
-Use JDK 25 and run `./gradlew build` (Windows: `.\gradlew.bat build`). The JAR appears in `build/libs/`. See the [development checks](docs/GUIDE.md#development-checks) before running any playtests.
+Use JDK 25 and run `./gradlew build` (Windows: `.\gradlew.bat build`) for 26.2. The JAR appears in `build/libs/`. See [building the ports](docs/VERSIONS.md#build-all-targets) and the [development checks](docs/GUIDE.md#development-checks).

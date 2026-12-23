@@ -5,7 +5,12 @@ version = '1.0.0-gamma'
 
 repositories { maven { url = 'https://maven.terraformersmc.com/releases/' } }
 
+configurations { portRemapper }
 dependencies {
+    portRemapper 'net.fabricmc:tiny-remapper:0.14.1'
+    portRemapper 'net.fabricmc:mapping-io:0.8.0'
+    portRemapper 'org.ow2.asm:asm-util:9.10.1'
+    portRemapper 'org.ow2.asm:asm-commons:9.10.1'
     minecraft 'com.mojang:minecraft:26.2'
     implementation 'net.fabricmc:fabric-loader:0.20.1'
     implementation 'net.fabricmc.fabric-api:fabric-api:0.161.2+26.2'
@@ -22,6 +27,18 @@ processResources {
     filesMatching('fabric.mod.json') { expand(version: project.version) }
 }
 jar { archiveFileName = "pixelshop-26.2-${project.version}.jar" }
+
+tasks.register('portClasspath') {
+    doLast {
+        def dest = layout.buildDirectory.file('ports/classpath.txt').get().asFile
+        dest.parentFile.mkdirs()
+        new File(dest.parentFile, 'remapper.txt').text = configurations.portRemapper.asPath
+        dest.text = configurations.compileClasspath.files.findAll {
+            !it.name.startsWith('minecraft-') && !it.name.startsWith('fabric-api-') &&
+                !(it.path.replace('\\', '/').contains('/net.fabricmc.fabric-api/'))
+        }.collect { it.absolutePath }.join('\n')
+    }
+}
 
 if (project.hasProperty('playtest')) {
     if (gradle.startParameter.taskNames != ['runClient']) throw new GradleException('Use playtest with runClient only')

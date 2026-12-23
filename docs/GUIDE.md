@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [Install](#install) · [Editor](#using-the-editor) · [Professional tools](#professional-workspace) · [Photography](#high-resolution-screenshots)
 
-Color grading and high-resolution screenshots for Minecraft Java Edition **26.2** on **Fabric**.
+Color grading and high-resolution screenshots for Minecraft Java Edition on **Fabric**. This guide covers the original 26.2 build. Check [versions and port differences](VERSIONS.md) for other releases.
 
 **Gamma 1.0.0** includes 12 [presets](../src/main/resources/assets/pixelshop/presets.json), live color grading and 160 adjustable values. The HUD hides while editing and returns when you close the editor.
 

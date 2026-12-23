@@ -26,6 +26,8 @@ Photo details can include your coordinates. Disable them in **Settings → Detai
 
 ## Installation
 
-Install **Fabric Loader** and [Fabric API](https://modrinth.com/mod/fabric-api) for your Minecraft version. Put the matching pixelshop JAR in your client’s mods folder. Remove older Full or Lite builds first. [Mod Menu](https://modrinth.com/mod/modmenu) is optional. No server installation is required.
+Install **Fabric Loader 0.20.1 or newer** and [Fabric API](https://modrinth.com/mod/fabric-api) for your Minecraft version. Put one matching pixelshop JAR in your client’s mods folder. Remove older Full or Lite builds first. No server installation is required.
+
+**[Check the version table](https://github.com/ari-tive/pixelshop/blob/main/docs/VERSIONS.md)** before downloading. 26.2 is the original target. Other ports are experimental. The 1.x builds require OpenGL 3.3 and open with Right Shift. [Mod Menu](https://modrinth.com/mod/modmenu) integration is available on 26.x.
 
 [Illustrated guide](https://github.com/ari-tive/pixelshop/blob/main/docs/GUIDE.md) · [Report a problem](https://github.com/ari-tive/pixelshop/issues)
