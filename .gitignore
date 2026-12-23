@@ -4,6 +4,7 @@
 !/.gitattributes
 !/.github/
 !/README.md
+!/MODRINTH.md
 !/LICENSE*
 !/CHANGELOG.md
 !/build.gradle*
