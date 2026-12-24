@@ -3,6 +3,7 @@
   "id": "pixelshop",
   "version": "${version}",
   "name": "pixelshop",
+  "license": "LGPL-3.0-only",
   "description": "Live color grading, custom presets and high-resolution photography for Minecraft. -by aritive \u2764\ufe0e",
   "icon": "assets/pixelshop/icon.png",
   "environment": "client",

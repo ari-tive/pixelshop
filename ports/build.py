@@ -78,6 +78,8 @@ def build(v):
                         '-encoding','UTF-8','-d',str(classes),'@'+str(args)],check=True)
         name=f'pixelshop-{v}-{version}.jar'
         with zipfile.ZipFile(out/name,'w',zipfile.ZIP_DEFLATED) as jar:
+            for notice in ('LICENSE', 'COPYING'):
+                jar.write(notice)
             for folder in [resources,classes]:
                 for f in sorted(folder.rglob('*')):
                     if f.is_file():

@@ -31,3 +31,5 @@ Install **Fabric Loader 0.20.1 or newer** and [Fabric API](https://modrinth.com/
 **[Check the version table](https://github.com/ari-tive/pixelshop/blob/main/docs/VERSIONS.md)** before downloading. 26.2 is the original target. Other ports are experimental. The 1.x builds require OpenGL 3.3 and open with Right Shift. [Mod Menu](https://modrinth.com/mod/modmenu) integration is available on 26.x.
 
 [Illustrated guide](https://github.com/ari-tive/pixelshop/blob/main/docs/GUIDE.md) · [Report a problem](https://github.com/ari-tive/pixelshop/issues)
+
+pixelshop is licensed under the [GNU LGPL version 3 only](https://github.com/ari-tive/pixelshop/blob/main/LICENSE).

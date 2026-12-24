@@ -47,3 +47,7 @@ Start with **4K**. Choose **8K** or **32K** for more detail. Professional mode a
 ## Build from source
 
 Use JDK 25 and run `./gradlew build` (Windows: `.\gradlew.bat build`) for 26.2. The JAR appears in `build/libs/`. See [building the ports](docs/VERSIONS.md#build-all-targets) and the [development checks](docs/GUIDE.md#development-checks).
+
+## License
+
+Copyright © 2026 aritive. pixelshop is licensed under the [GNU Lesser General Public License version 3 only](LICENSE) (`LGPL-3.0-only`), which incorporates the [GNU GPL version 3](COPYING).
