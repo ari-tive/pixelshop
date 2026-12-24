@@ -1,4 +1,4 @@
-# pixelshop
+# <img src="src/main/resources/assets/pixelshop/icon.png" width="36" alt=""> pixelshop
 
 Live color grading and high-resolution photography for Minecraft Java on Fabric. Choose a look, fine-tune the colors while you play, and save a HUD-free photo without leaving the game.
 

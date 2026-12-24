@@ -3,7 +3,8 @@
   "id": "pixelshop",
   "version": "${version}",
   "name": "pixelshop",
-  "description": "Live color grading and photography for Minecraft.",
+  "description": "Live color grading, custom presets and high-resolution photography for Minecraft. -by aritive \u2764\ufe0e",
+  "icon": "assets/pixelshop/icon.png",
   "environment": "client",
   "entrypoints": {
     "client": ["dev.pixelshop.Pixelshop"],

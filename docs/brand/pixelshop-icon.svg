@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -15 30 30">
+  <title>pixelshop</title>
+  <rect x="-3" y="-13" width="7" height="10" rx="3" fill="#59e1ff" transform="rotate(0.0000000)"/>
+  <rect x="-3" y="-13" width="7" height="10" rx="3" fill="#5f59ff" transform="rotate(51.4285714)"/>
+  <rect x="-3" y="-13" width="7" height="10" rx="3" fill="#ed59ff" transform="rotate(102.8571429)"/>
+  <rect x="-3" y="-13" width="7" height="10" rx="3" fill="#ff5982" transform="rotate(154.2857143)"/>
+  <rect x="-3" y="-13" width="7" height="10" rx="3" fill="#ffbe59" transform="rotate(205.7142857)"/>
+  <rect x="-3" y="-13" width="7" height="10" rx="3" fill="#b2ff59" transform="rotate(257.1428571)"/>
+  <rect x="-3" y="-13" width="7" height="10" rx="3" fill="#59ff8f" transform="rotate(308.5714286)"/>
+</svg>
